@@ -1,0 +1,28 @@
+LECTEUR DE MUSIQUE — comment ajouter des sons
+=============================================
+
+1. Dans ce dossier "musique", crée un dossier par son, numérotés dans l'ordre
+   de lecture : 1, 2, 3, ... (sans trou : s'il manque le 3, le 4 ne sera pas lu).
+
+2. Dans chaque dossier, mets :
+   - le son        : par exemple son.mp3   (mp3 conseillé, lu partout)
+   - la pochette   : cover.png             (carrée de préférence)
+   - la fiche      : info.json             (copie celle du dossier "exemple")
+
+3. info.json ressemble à ça (garde les guillemets et les virgules) :
+
+   {
+     "titre": "Nom du son",
+     "artiste": "Artiste",
+     "fichier": "son.mp3"
+   }
+
+   "fichier" = le nom exact de ton fichier son dans ce dossier.
+
+Exemple :
+   musique/
+     1/  info.json  cover.png  son.mp3
+     2/  info.json  cover.png  mon-autre-son.mp3
+
+Le dossier "exemple" est ignoré par le lecteur : c'est juste un modèle.
+Les sons s'enchaînent dans l'ordre, et la liste recommence au début à la fin.
