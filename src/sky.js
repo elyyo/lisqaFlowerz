@@ -12,7 +12,11 @@ export const SKY = {
     trajet: 13,          // distance parcourue
   },
   coeur: {
-    emojis: ['💗', '❤️', '💕', '💖'],
+    emojis: [
+      '💗', '❤️', '💕', '💖', '💘', '💝', '💞', '💓', '💜', '❣️', '❤️‍🔥', // cœurs
+      '✨', '⭐', '🌟', '💫',                                                   // étoiles
+      '🍓',                                                                     // fraise
+    ],
     duree: 7,            // secondes pour traverser le ciel en tombant
     chute: 13,           // distance parcourue vers le bas
     balancement: 0.9,    // amplitude du balancement de gauche à droite
