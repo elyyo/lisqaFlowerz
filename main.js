@@ -8,6 +8,13 @@ const CONFIG = {
     'Tu es si forte,',
     "je t\'aime <3",
   ],
+  // Messages affichés à chaque appui sur REJOUER, dans l'ordre (puis on recommence au premier).
+  // Même écriture que « message » : chaque message est une liste de lignes entre [ ].
+  // Liste vide = REJOUER retape le message de base.
+  rejouer: [
+    // ['Deuxième message,', 'sur deux lignes'],
+    // ['Troisième message'],
+  ],
   vitesse: 55,        // millisecondes par lettre (plus petit = plus rapide)
   pauseLigne: 450,    // pause en fin de ligne, en millisecondes
   attente: 0.4,       // secondes d'attente après l'ouverture du dernier lys
@@ -163,15 +170,19 @@ if (gyroNeedsAsk) {
 window.__dbg.tilt = tilt;
 // --- Message tapé lettre par lettre, après l'éclosion ---
 const msgEl = document.getElementById('message');
-const msgText = VUE === 'bouquet' ? CONFIG.message.join('\n') : '';
-const msgTimes = [];   // instant (en secondes après le début du message) de chaque lettre
-{
+let msgText = '';
+let msgTimes = [];     // instant (en secondes après le début du message) de chaque lettre
+function setMessage(lines) {
+  msgText = VUE === 'bouquet' ? lines.join('\n') : '';
+  msgTimes = [];
   let t = 0;
   for (const ch of msgText) {
     msgTimes.push(t);
     t += (ch === '\n' ? CONFIG.pauseLigne : CONFIG.vitesse) / 1000;
   }
 }
+setMessage(CONFIG.message);
+let replayCount = 0;   // nombre d'appuis sur REJOUER : choisit le message suivant
 const msgStart = cloud.duration + CONFIG.attente;
 const msgNode = document.createTextNode('');
 const cursor = document.createElement('span');
@@ -282,6 +293,20 @@ let started = false;
 let skip = T_SKIP;
 let waiting = hasIntro; // l'éclosion attend le toucher sur l'écran d'ouverture
 
+// --- Écran toujours allumé tant que la page est ouverte (le téléphone ne se met pas en veille) ---
+// Demandé au premier toucher ; le téléphone le relâche quand on change d'appli, on le redemande au retour.
+let wakeLock = null;
+async function keepAwake() {
+  if (!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible') return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch { /* refusé (économie d'énergie…) : pas grave */ }
+}
+addEventListener('pointerdown', keepAwake, { once: true });
+document.addEventListener('visibilitychange', keepAwake);
+window.__dbg.wake = () => wakeLock;
+
 // --- Écran d'ouverture : au toucher, la musique part, puis fondu (0,5 s) et l'éclosion commence ---
 if (hasIntro) {
   introEl.addEventListener('click', () => {
@@ -314,6 +339,8 @@ if (VUE === 'bouquet') {
     msgEl.replaceChildren(); // le message s'efface, il sera retapé après l'éclosion
     msgEl.classList.remove('typing');
     msgShown = -1;
+    const others = CONFIG.rejouer.filter((m) => m && m.length);
+    setMessage(others.length ? others[replayCount++ % others.length] : CONFIG.message);
     setStyle('dots');        // on repart de DOTS, et le minuteur des versions aussi
     orbit.k = 0; orbit.ramp = ROTATION.demarrage; // la caméra redémarre en douceur
     nextSwitch = null;

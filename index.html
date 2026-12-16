@@ -7,6 +7,9 @@
 <title>lisqa flowers</title>
 <!-- icône de l'onglet : le cœur de la signature -->
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💗</text></svg>">
+<!-- icône quand on ajoute le site à l'écran d'accueil de l'iPhone -->
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="lisqa flowers">
 <style>
   html, body { margin: 0; height: 100%; background: #05060c; overflow: hidden; touch-action: none; }
   canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
@@ -122,8 +125,8 @@
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "./lib/three/build/three.module.js",
+  "three/addons/": "./lib/three/examples/jsm/"
 } }
 </script>
 </head>
