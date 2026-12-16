@@ -11,15 +11,16 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 // points  : afficher les points ? · outline : opacité des contours · web : opacité de la toile (0 = cachée)
 // keep    : part des points dessinés (étoiles) · px : leur taille en pixels
 // cell    : Caractères / Emojis : taille d'une case de la grille, en pixels d'écran (plus petit = plus fin)
+// L'ordre de ce tableau = l'ordre des versions (boutons ‹ › et changement automatique), puis on recommence
 export const LOOKS = {
   dots:          { look: 0, bloom: 0.45 },
-  ascii1:        { look: 0, bloom: 0.45, pass: 'ascii1' },
-  ascii2:        { look: 0, bloom: 0, pass: 'ascii2' },
-  ascii3:        { look: 0, bloom: 0, pass: 'ascii3' },
-  ascii4:        { look: 1, bloom: 0, pass: 'grid', cell: 10, outline: 0, web: 0 },
-  neon:          { look: 3, bloom: 0.55, radius: 0.2, points: false, outline: 0.55, web: 0 },
-  constellation: { look: 4, bloom: 0.5, keep: 0.022, px: 3.5, outline: 0.08, web: 0, additive: true },
   holo:          { look: 0, bloom: 0.6, pass: 'holo' },
+  ascii3:        { look: 0, bloom: 0, pass: 'ascii3' },
+  constellation: { look: 4, bloom: 0.5, keep: 0.022, px: 3.5, outline: 0.08, web: 0, additive: true },
+  ascii1:        { look: 0, bloom: 0.45, pass: 'ascii1' },
+  neon:          { look: 3, bloom: 0.55, radius: 0.2, points: false, outline: 0.55, web: 0 },
+  ascii2:        { look: 0, bloom: 0, pass: 'ascii2' },
+  ascii4:        { look: 1, bloom: 0, pass: 'grid', cell: 10, outline: 0, web: 0 },
 };
 export const DEFAULT_LOOK = { radius: 0.4, points: true, outline: 0.35, web: 0.5, keep: 0.03, px: 12, additive: false };
 

@@ -266,7 +266,7 @@ function setStyle(mode) {
   [...styleDots.children].forEach((d, i) => d.classList.toggle('on', STYLES[i] === mode));
 }
 
-// --- La caméra tourne autour du bouquet ; à intervalle fixe, une autre version au hasard ---
+// --- La caméra tourne autour du bouquet ; à intervalle fixe, la version suivante (ordre de src/looks.js) ---
 // Le minuteur ne dépend pas de la position de la caméra : elle peut tourner la vue au doigt librement.
 const ROTATION = {
   tour: 20,          // secondes pour un tour complet (en moyenne)
@@ -286,8 +286,8 @@ function updateRotation(time) {
   if (URL_STYLE) return;
   if (nextSwitch === null) nextSwitch = time + ROTATION.changement;
   if (time < nextSwitch) return;
-  const others = STYLES.filter((m) => m !== currentStyle);
-  setStyle(others[Math.floor(Math.random() * others.length)]);
+  // version suivante dans l'ordre de src/looks.js, puis on recommence au début
+  setStyle(STYLES[(STYLES.indexOf(currentStyle) + 1) % STYLES.length]);
   nextSwitch += ROTATION.changement;
   if (nextSwitch <= time) nextSwitch = time + ROTATION.changement; // après une pause (onglet en arrière-plan)
 }
