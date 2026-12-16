@@ -23,7 +23,7 @@ export const SKY = {
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
-function createShootingStar(scene, camera, pixelRatio) {
+function createShootingStar(scene, camera, pixelRatio, behind) {
   const N = 48;
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
   const g = new THREE.BufferGeometry();
@@ -46,6 +46,7 @@ function createShootingStar(scene, camera, pixelRatio) {
   const s = { on: false, t: 0, dur: 1, next: rand(...F.attente) * 0.5, start: new THREE.Vector3(), dir: new THREE.Vector3() };
   const tmp = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
   const tint = new THREE.Color('#dfe8ff');
+  const tmp2 = new THREE.Vector3();
 
   function spawn() {
     const toRight = Math.random() < 0.5;
@@ -80,7 +81,7 @@ function createShootingStar(scene, camera, pixelRatio) {
       pos[i * 3] = head.x - s.dir.x * len * f;
       pos[i * 3 + 1] = head.y - s.dir.y * len * f;
       pos[i * 3 + 2] = head.z - s.dir.z * len * f;
-      const b = fade * Math.pow(1 - f, 2.2) * 1.4;
+      const b = behind(tmp2.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])) ? 0 : fade * Math.pow(1 - f, 2.2) * 1.4;
       col[i * 3] = tint.r * b; col[i * 3 + 1] = tint.g * b; col[i * 3 + 2] = tint.b * b;
     }
     g.attributes.position.needsUpdate = true;
@@ -88,7 +89,7 @@ function createShootingStar(scene, camera, pixelRatio) {
   }
 }
 
-function createMoonHearts(scene, camera, moon, dom) {
+function createMoonHearts(scene, camera, moon, dom, behind) {
   const C = SKY.coeur;
   const textures = new Map();
   const texture = (emoji) => {
@@ -172,13 +173,48 @@ function createMoonHearts(scene, camera, moon, dom) {
       h.sprite.position.copy(h.from).addScaledVector(h.side, sway);
       h.sprite.position.y -= fall;
       h.sprite.material.rotation = 0.25 * Math.sin(h.phase + h.t * 1.6) + h.spin * h.t * 0.2;
-      h.sprite.material.opacity = Math.min(1, h.t / 0.3) * Math.min(1, (1 - p) / 0.25);
+      h.hide = Math.max(0, Math.min(1, (h.hide || 0) + (behind(h.sprite.position) ? dt : -dt) * 8));
+      h.sprite.material.opacity = Math.min(1, h.t / 0.3) * Math.min(1, (1 - p) / 0.25) * (1 - h.hide);
     }
   }
 }
 
-export function createSkyExtras({ scene, camera, moon, dom, pixelRatio = 1 }) {
-  const stars = createShootingStar(scene, camera, pixelRatio);
-  const hearts = createMoonHearts(scene, camera, moon, dom);
-  return { update(dt) { stars(dt); hearts(dt); }, star: stars.spawn, heart: hearts.drop };
+function createSilhouette(camera, world, cloud) {
+  const N = 64, grid = new Uint8Array(N * N);
+  const step = Math.max(1, Math.floor(cloud.count / 2500));
+  const local = [];
+  for (let i = 0; i < cloud.count; i += step) local.push(new THREE.Vector3(cloud.pos[i * 3], cloud.pos[i * 3 + 1], cloud.pos[i * 3 + 2]));
+  const v = new THREE.Vector3();
+  let frame = -1;
+  function build(f) {
+    if (f === frame) return;
+    frame = f;
+    grid.fill(0);
+    world.updateMatrixWorld();
+    for (const p of local) {
+      v.copy(p).applyMatrix4(world.matrixWorld).project(camera);
+      if (v.z > 1) continue;
+      const x = Math.floor((v.x * 0.5 + 0.5) * N), y = Math.floor((v.y * 0.5 + 0.5) * N);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const gx = x + dx, gy = y + dy;
+        if (gx >= 0 && gy >= 0 && gx < N && gy < N) grid[gy * N + gx] = 1;
+      }
+    }
+  }
+  return function hidden(worldPos, f) {
+    build(f);
+    v.copy(worldPos).project(camera);
+    if (v.z > 1) return false;
+    const x = Math.floor((v.x * 0.5 + 0.5) * N), y = Math.floor((v.y * 0.5 + 0.5) * N);
+    return x >= 0 && y >= 0 && x < N && y < N && grid[y * N + x] === 1;
+  };
+}
+
+export function createSkyExtras({ scene, camera, moon, dom, pixelRatio = 1, world, cloud }) {
+  const silhouette = createSilhouette(camera, world, cloud);
+  let frame = 0;
+  const behind = (p) => silhouette(p, frame);
+  const stars = createShootingStar(scene, camera, pixelRatio, behind);
+  const hearts = createMoonHearts(scene, camera, moon, dom, behind);
+  return { update(dt) { frame++; stars(dt); hearts(dt); }, star: stars.spawn, heart: hearts.drop };
 }

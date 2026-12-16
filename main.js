@@ -335,7 +335,7 @@ function autoCamera(dt) {
   camera.position.copy(controls.target).add(orbit.off);
   camera.lookAt(controls.target);
 }
-const skyExtras = createSkyExtras({ scene, camera, moon, dom: renderer.domElement, pixelRatio: DPR });
+const skyExtras = createSkyExtras({ scene, camera, moon, dom: renderer.domElement, pixelRatio: DPR, world, cloud });
 window.__dbg.skyExtras = skyExtras;
 window.__dbg.petals = petals;
 window.__dbg.bouquet = bouquet;
