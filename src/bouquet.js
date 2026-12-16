@@ -361,5 +361,7 @@ export function createBouquet(cloud, { seed = 21 } = {}) {
   cloud.glyphs = null;
 
   // (pins Kuromi retiré pour l'instant : voir src/kuromi.js et createKuromiPin)
-  return { occluders: new THREE.Group() };
+  // position et taille du nœud, pour le grand 🎀 de la version Emojis
+  const bow = { position: TIE.clone().add(new THREE.Vector3(0, 0, BOW_Z)), size: BOW, appear: T_RIBBON };
+  return { occluders: new THREE.Group(), bow };
 }

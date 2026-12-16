@@ -70,10 +70,13 @@ const mat = (pos, euler, s = 1) => new THREE.Matrix4().compose(
 );
 const label = document.getElementById('label');
 let moon = null;
+let bowInfo = null;
 
 if (VUE === 'bouquet') {
   // Étape 3b : le bouquet complet sur ciel étoilé
-  const { occluders } = createBouquet(cloud);
+  const made = createBouquet(cloud);
+  const occluders = made.occluders;
+  bowInfo = made.bow;
   world.add(occluders);
   scene.add(createStars(DPR));
   moon = createMoon(DPR);
@@ -293,6 +296,30 @@ let started = false;
 let skip = T_SKIP;
 let waiting = hasIntro; // l'éclosion attend le toucher sur l'écran d'ouverture
 
+// --- Version Emojis : un seul grand 🎀 à la place des petits rubans ---
+let bowSprite = null;
+if (bowInfo) {
+  const S = 256, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const ctx = c.getContext('2d');
+  ctx.font = `${S * 0.8}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('🎀', S / 2, S * 0.54);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  bowSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0 }));
+  bowSprite.position.copy(bowInfo.position);
+  bowSprite.scale.setScalar(bowInfo.size * 0.75); // taille du 🎀 (1 = largeur du nœud en points)
+  bowSprite.visible = false;
+  world.add(bowSprite);
+}
+function updateBow(time) {
+  if (!bowSprite) return;
+  bowSprite.visible = currentStyle === 'emoji';
+  const [t0, t1] = bowInfo.appear; // il apparaît en même temps que le ruban pendant l'éclosion
+  bowSprite.material.opacity = THREE.MathUtils.clamp((time - t0) / Math.max(0.01, t1 - t0), 0, 1);
+}
+
 // --- Écran toujours allumé tant que la page est ouverte (le téléphone ne se met pas en veille) ---
 // Demandé au premier toucher ; le téléphone le relâche quand on change d'appli, on le redemande au retour.
 let wakeLock = null;
@@ -389,6 +416,7 @@ renderer.setAnimationLoop(() => {
   updateMessage(anim.uTime.value);
   if (started && VUE === 'bouquet') updateRotation(anim.uTime.value);
   updateUi(anim.uTime.value);
+  updateBow(anim.uTime.value);
   if (started && VUE === 'bouquet') autoCamera(dt);
   if (started && skyExtras) skyExtras.update(dt);
   tilt.x += (tilt.tx - tilt.x) * 0.06;

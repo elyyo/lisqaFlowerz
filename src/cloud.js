@@ -33,6 +33,11 @@ const ANIM = /* glsl */`
 // Version ASCII 4 : chaque point peut être dessiné comme un caractère (une partie seulement,
 // pour que les lettres restent lisibles). Caractères disponibles, dans l'ordre de l'image `tGlyphs` :
 export const GLYPHS = '*+x#%@/\\|~=.o';
+// Version Caractères : les lettres changent sans arrêt, en piochant aussi dans ces caractères
+const SCRAMBLE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$&?!<>{}[]';
+const ATLAS = GLYPHS + SCRAMBLE;
+// Version Emojis : les points du ruban ne sont pas dessinés (un seul grand 🎀 les remplace)
+const RIBBON_GLYPHS = [GLYPHS.indexOf('~'), GLYPHS.indexOf('=')];
 
 // Façon de dessiner (uLook, choisi par le sélecteur, réglages dans src/looks.js) :
 // 0 points ronds · 1 lettres (ASCII 4) · 2 emojis · 3 néon (lignes seules) · 4 constellation
@@ -46,6 +51,7 @@ const VERT = /* glsl */`
   uniform float uLook;
   uniform float uKeep;
   uniform float uGlyphPx;
+  uniform float uAtlasCount;
   varying vec3 vColor;
   varying float vGlyph;
   varying float vTwinkle;
@@ -68,12 +74,21 @@ const VERT = /* glsl */`
       gl_PointSize = 0.0; // néon : pas de points, seulement les lignes
     } else if (uLook > 0.5) {
       // lettres ou emojis : taille fixe à l'écran, seulement une partie des points
-      gl_PointSize = hidden ? 0.0 : uGlyphPx * uPixelRatio * grow;
+      bool ribbon = uLook > 1.5 && (abs(aGlyph - ${RIBBON_GLYPHS[0]}.0) < 0.5 || abs(aGlyph - ${RIBBON_GLYPHS[1]}.0) < 0.5);
+      gl_PointSize = (hidden || ribbon) ? 0.0 : uGlyphPx * uPixelRatio * grow;
     } else {
       gl_PointSize = vis <= 0.0 ? 0.0 : aSize * uSize * uPixelRatio / -mv.z * grow;
     }
     vColor = aColor;
     vGlyph = aGlyph;
+    if (uLook > 0.5 && uLook < 1.5) {
+      // Caractères : chaque lettre change à son propre rythme (entre ~1,5 et 7,5 fois par seconde)
+      float speed = 1.5 + 6.0 * fract(aKeep * 531.0);
+      float step = floor(uTime * speed + aKeep * 977.0);
+      vGlyph = floor(fract(sin(step * 12.9898 + aKeep * 7833.0) * 43758.5453) * uAtlasCount);
+    }
+    // point caché : certaines cartes graphiques dessinent quand même 1 pixel, on l'envoie hors de l'écran
+    if (gl_PointSize <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   }
 `;
 
@@ -120,6 +135,7 @@ const FRAG = /* glsl */`
   uniform float uOpacity;
   uniform float uLook;
   uniform float uGlyphCount;
+  uniform float uAtlasCount;
   uniform sampler2D tGlyphs;
   uniform sampler2D tEmoji;
   varying vec3 vColor;
@@ -149,7 +165,7 @@ const FRAG = /* glsl */`
     }
     if (uLook > 0.5) {
       vec2 pc = gl_PointCoord;
-      float g = texture2D(tGlyphs, vec2((vGlyph + pc.x) / uGlyphCount, 1.0 - pc.y)).r;
+      float g = texture2D(tGlyphs, vec2((vGlyph + pc.x) / uAtlasCount, 1.0 - pc.y)).r;
       g = smoothstep(0.3, 0.6, g);
       if (g < 0.05) discard; // seul le dessin de la lettre est visible
       vec3 hue = vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 1e-4);
@@ -165,13 +181,13 @@ const FRAG = /* glsl */`
 function makeGlyphAtlas() {
   const S = 64;
   const canvas = document.createElement('canvas');
-  canvas.width = S * GLYPHS.length; canvas.height = S;
+  canvas.width = S * ATLAS.length; canvas.height = S;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = '#fff';
   ctx.font = `bold ${S * 0.95}px ui-monospace, Menlo, Consolas, "Roboto Mono", monospace`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  [...GLYPHS].forEach((c, i) => ctx.fillText(c, S * (i + 0.5), S * 0.55));
+  [...ATLAS].forEach((c, i) => ctx.fillText(c, S * (i + 0.5), S * 0.55));
   const tex = new THREE.CanvasTexture(canvas);
   tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
   return tex;
@@ -343,6 +359,7 @@ export class Cloud {
         uKeep: { value: 0.03 },            // part des points dessinés (lettres, emojis, étoiles)
         uGlyphPx: { value: 12 },           // leur taille, en pixels d'écran
         uGlyphCount: { value: GLYPHS.length },
+        uAtlasCount: { value: ATLAS.length },
         tGlyphs: { value: makeGlyphAtlas() },
         tEmoji: { value: makeEmojiAtlas() },
         ...anim,
