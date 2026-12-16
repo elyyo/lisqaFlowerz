@@ -195,8 +195,8 @@ sigEl.textContent = VUE === 'bouquet' ? CONFIG.signature : '';
 // --- Versions : boutons ‹ › en bas à droite, avec le nom et des petits points. Réglages dans src/looks.js. ---
 const STYLES = Object.keys(LOOKS);
 const NAMES = {
-  dots: 'DOTS', ascii1: 'ASCII 1 · grille fine', ascii2: 'ASCII 2 · grille nette', ascii3: 'ASCII 3 · contours',
-  ascii4: 'ASCII 4 · lettres', neon: 'NÉON', constellation: 'CONSTELLATION', holo: 'HOLOGRAMME', emoji: 'EMOJIS',
+  dots: 'DOTS', ascii1: 'ASCII 1', ascii2: 'ASCII 2', ascii3: 'ASCII 3',
+  ascii4: 'CARACTÈRES', neon: 'NÉON', constellation: 'CONSTELLATION', holo: 'HOLOGRAMME', emoji: 'EMOJIS',
 };
 const styleEl = document.getElementById('style');
 const styleName = styleEl.querySelector('.name');
