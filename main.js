@@ -227,7 +227,7 @@ sigEl.textContent = VUE === 'bouquet' ? CONFIG.signature : '';
 const STYLES = Object.keys(LOOKS);
 const NAMES = {
   dots: 'DOTS', ascii1: 'ASCII 1', ascii2: 'ASCII 2', ascii3: 'ASCII 3',
-  ascii4: 'CARACTÈRES', neon: 'NÉON', constellation: 'CONSTELLATION', holo: 'HOLOGRAMME', emoji: 'EMOJIS',
+  ascii4: 'CARACTÈRES', neon: 'NÉON', constellation: 'CONSTELLATION', holo: 'HOLOGRAMME',
 };
 const styleEl = document.getElementById('style');
 const styleName = styleEl.querySelector('.name');

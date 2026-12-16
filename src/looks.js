@@ -20,7 +20,6 @@ export const LOOKS = {
   neon:          { look: 3, bloom: 0.55, radius: 0.2, points: false, outline: 0.55, web: 0 },
   constellation: { look: 4, bloom: 0.5, keep: 0.022, px: 3.5, outline: 0.08, web: 0, additive: true },
   holo:          { look: 0, bloom: 0.6, pass: 'holo' },
-  emoji:         { look: 2, bloom: 0, pass: 'grid', cell: 16, emoji: true, outline: 0, web: 0 },
 };
 export const DEFAULT_LOOK = { radius: 0.4, points: true, outline: 0.35, web: 0.5, keep: 0.03, px: 12, additive: false };
 
