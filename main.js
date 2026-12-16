@@ -217,6 +217,16 @@ const styleName = styleEl.querySelector('.name');
 const styleDots = styleEl.querySelector('.dots');
 styleDots.innerHTML = STYLES.map(() => '<i></i>').join('');
 let currentStyle = null;
+let glyphBasePx = 12;
+// Lettres, emojis et étoiles : leur taille suit la taille du bouquet à l'écran, pour avoir le même rendu
+// sur téléphone et sur grand écran. Les tailles « px » de src/looks.js valent pour GLYPH_REF pixels par unité.
+const GLYPH_REF = 200;
+function updateGlyphSize() {
+  const dist = camera.position.distanceTo(controls.target);
+  const pxPerUnit = innerHeight / (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  const k = THREE.MathUtils.clamp(pxPerUnit / GLYPH_REF, 0.45, 1.8);
+  pointsMaterial.uniforms.uGlyphPx.value = glyphBasePx * k;
+}
 function setStyle(mode) {
   if (!LOOKS[mode]) mode = 'dots';
   if (mode === currentStyle) return;
@@ -226,7 +236,7 @@ function setStyle(mode) {
   anim.uLook.value = L.look;
   const u = pointsMaterial.uniforms;
   u.uKeep.value = L.keep;
-  u.uGlyphPx.value = L.px;
+  glyphBasePx = L.px;
   pointsMaterial.visible = L.points;
   // constellation : les étoiles s'ajoutent à la lumière au lieu de se cacher les unes les autres
   if (pointsMaterial.transparent !== L.additive) {
@@ -417,6 +427,7 @@ renderer.setAnimationLoop(() => {
   if (started && VUE === 'bouquet') updateRotation(anim.uTime.value);
   updateUi(anim.uTime.value);
   updateBow(anim.uTime.value);
+  updateGlyphSize();
   if (started && VUE === 'bouquet') autoCamera(dt);
   if (started && skyExtras) skyExtras.update(dt);
   tilt.x += (tilt.tx - tilt.x) * 0.06;
