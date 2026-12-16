@@ -38,6 +38,7 @@ import { createPlayer } from './src/player.js';
 import { createSkyExtras } from './src/sky.js';
 import { createAsciiPasses } from './src/ascii.js';
 import { LOOKS, DEFAULT_LOOK, createHoloPass } from './src/looks.js';
+import { GlyphGridPass } from './src/glyphgrid.js';
 
 // Aperçus intermédiaires : ?vue=lys, ?vue=cannabis (par défaut : le bouquet)
 const VUE = new URLSearchParams(location.search).get('vue') || 'bouquet';
@@ -70,10 +71,13 @@ const mat = (pos, euler, s = 1) => new THREE.Matrix4().compose(
 );
 const label = document.getElementById('label');
 let moon = null;
+let bowInfo = null;
 
 if (VUE === 'bouquet') {
   // Étape 3b : le bouquet complet sur ciel étoilé
-  const { occluders } = createBouquet(cloud);
+  const made = createBouquet(cloud);
+  const occluders = made.occluders;
+  bowInfo = made.bow;
   world.add(occluders);
   scene.add(createStars(DPR));
   moon = createMoon(DPR);
@@ -112,11 +116,21 @@ composer.addPass(bloom);
 // Filtres sur toute l'image : versions ASCII 1 à 3 (réglages dans src/ascii.js) et Hologramme (src/looks.js)
 const asciiPasses = createAsciiPasses(DPR);
 const holoPass = createHoloPass(DPR);
-const imagePasses = { ...asciiPasses, holo: holoPass };
+// Caractères et Emojis : le bouquet en grille alignée de caractères / d'emojis (src/glyphgrid.js)
+const gridPass = new GlyphGridPass({ world, camera, pointsMaterial, pixelRatio: DPR });
+gridPass.enabled = false;
+const imagePasses = { ...asciiPasses, holo: holoPass, grid: gridPass };
 for (const p of Object.values(imagePasses)) composer.addPass(p);
 composer.addPass(new OutputPass());
 window.__dbg = { asciiPasses, holoPass, bloom, composer, renderer, scene, camera, controls, anim, world, cloud };
 
+// Échelle d'écran : 1 sur un écran de PC. Sur téléphone, le bouquet est plus petit à l'écran : les cases ASCII,
+// les lettres, les emojis et les étoiles sont alors réduits d'autant, pour garder exactement le même rendu que sur PC.
+// Sur ordinateur, l'échelle reste toujours à 1 : le rendu PC ne change jamais.
+const SCREEN_REF = 200; // pixels par unité de scène d'un écran de PC
+const TOUCH_SCREEN = matchMedia('(pointer: coarse)').matches; // téléphone ou tablette
+let screenScale = 1;
+let glyphBasePx = 12; // taille de base des lettres / emojis / étoiles de la version affichée (src/looks.js)
 // Cadrage : on recule la caméra sur un écran en portrait pour que la fleur tienne en largeur
 function fit() {
   const aspect = innerWidth / innerHeight;
@@ -134,6 +148,11 @@ function fit() {
   controls.target.copy(target);
   camera.position.copy(rel.setLength(dist).add(target));
   pointsMaterial.uniforms.uSize.value = (VUE === 'bouquet' ? 6.5 : 9) * dist / 4.6;
+  const pxPerUnit = innerHeight / (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  screenScale = TOUCH_SCREEN ? THREE.MathUtils.clamp(pxPerUnit / SCREEN_REF, 0.45, 1) : 1;
+  for (const p of Object.values(asciiPasses)) p.setScale(screenScale);
+  gridPass.setScale(screenScale);
+  applyGlyphSize();
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
 }
@@ -215,16 +234,19 @@ const styleName = styleEl.querySelector('.name');
 const styleDots = styleEl.querySelector('.dots');
 styleDots.innerHTML = STYLES.map(() => '<i></i>').join('');
 let currentStyle = null;
+function applyGlyphSize() { pointsMaterial.uniforms.uGlyphPx.value = glyphBasePx * screenScale; }
 function setStyle(mode) {
   if (!LOOKS[mode]) mode = 'dots';
   if (mode === currentStyle) return;
   currentStyle = mode;
   const L = { ...DEFAULT_LOOK, ...LOOKS[mode] };
   for (const [k, p] of Object.entries(imagePasses)) p.enabled = k === L.pass;
+  if (L.pass === 'grid') gridPass.configure({ cell: L.cell, emoji: !!L.emoji });
   anim.uLook.value = L.look;
   const u = pointsMaterial.uniforms;
   u.uKeep.value = L.keep;
-  u.uGlyphPx.value = L.px;
+  glyphBasePx = L.px;
+  applyGlyphSize();
   pointsMaterial.visible = L.points;
   // constellation : les étoiles s'ajoutent à la lumière au lieu de se cacher les unes les autres
   if (pointsMaterial.transparent !== L.additive) {
@@ -403,6 +425,7 @@ renderer.setAnimationLoop(() => {
   updateMessage(anim.uTime.value);
   if (started && VUE === 'bouquet' && !autoPaused) updateRotation(anim.uTime.value);
   updateUi(anim.uTime.value);
+  pointsMaterial.uniforms.uRefDepth.value = camera.position.distanceTo(controls.target);
   if (started && VUE === 'bouquet' && !autoPaused) autoCamera(dt);
   if (started && skyExtras) skyExtras.update(dt);
   tilt.x += (tilt.tx - tilt.x) * 0.06;

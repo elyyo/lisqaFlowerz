@@ -72,6 +72,8 @@ function createGridPass(pixelRatio, v) {
       }`,
   });
   pass.setSize = (w, h) => pass.uniforms.uRes.value.set(w, h);
+  // k : échelle d'écran (1 sur un écran de PC ; plus petit sur téléphone, où le bouquet est plus petit)
+  pass.setScale = (k) => { pass.uniforms.uCell.value = v.cell * pixelRatio * k; };
   return pass;
 }
 
@@ -114,7 +116,8 @@ const VERT = /* glsl */`
 class AsciiPass extends Pass {
   constructor(pixelRatio) {
     super();
-    this.cellPx = ASCII.cell * pixelRatio;
+    this.baseCell = ASCII.cell * pixelRatio;
+    this.cellPx = this.baseCell;
     this.cells = new THREE.WebGLRenderTarget(1, 1, {
       minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, type: THREE.HalfFloatType, depthBuffer: false,
     });
@@ -192,7 +195,15 @@ class AsciiPass extends Pass {
     }));
   }
 
+  setScale(k) {
+    this.cellPx = this.baseCell * k;
+    this.down.material.uniforms.uCell.value = this.cellPx;
+    this.main.material.uniforms.uCell.value = this.cellPx;
+    if (this._w) this.setSize(this._w, this._h);
+  }
+
   setSize(width, height) {
+    this._w = width; this._h = height;
     const cols = Math.ceil(width / this.cellPx), rows = Math.ceil(height / this.cellPx);
     this.cells.setSize(cols, rows);
     this.down.material.uniforms.uRes.value.set(width, height);

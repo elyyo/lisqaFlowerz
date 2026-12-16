@@ -46,10 +46,14 @@ const VERT = /* glsl */`
   uniform float uLook;
   uniform float uKeep;
   uniform float uGlyphPx;
+  uniform float uRefDepth;
+  uniform float uCode;
+  uniform float uCellPx;
   varying vec3 vColor;
   varying float vGlyph;
   varying float vTwinkle;
   varying float vBig;
+  varying float vShade;
   ${ANIM}
   void main() {
     float e, vis;
@@ -57,7 +61,7 @@ const VERT = /* glsl */`
     gl_Position = projectionMatrix * mv;
     float grow = 0.3 + 0.7 * vis;
     bool hidden = vis <= 0.0 || aKeep > uKeep; // versions où seule une partie des points est dessinée
-    vTwinkle = 1.0; vBig = 0.0;
+    vTwinkle = 1.0; vBig = 0.0; vShade = 1.0;
     if (uLook > 3.5) {
       // constellation : petites étoiles qui scintillent, quelques-unes plus grosses avec des branches
       vBig = step(aKeep, uKeep * 0.07);
@@ -67,8 +71,12 @@ const VERT = /* glsl */`
     } else if (uLook > 2.5) {
       gl_PointSize = 0.0; // néon : pas de points, seulement les lignes
     } else if (uLook > 0.5) {
-      // lettres ou emojis : taille fixe à l'écran, seulement une partie des points
-      gl_PointSize = hidden ? 0.0 : uGlyphPx * uPixelRatio * grow;
+      // Caractères / Emojis : les points ne sont pas dessinés à l'écran. Ils sont dessinés à part, à la
+      // résolution d'une grille (une case = un pixel), pour savoir quelle partie du bouquet occupe chaque case
+      // (voir src/glyphgrid.js). Plus sombre au fond, pour garder la profondeur.
+      vShade = clamp(1.0 - (-mv.z - uRefDepth) * 0.45, 0.3, 1.0);
+      float px = aSize * uSize * uPixelRatio / -mv.z * grow / uCellPx;
+      gl_PointSize = (uCode < 0.5 || vis <= 0.0) ? 0.0 : max(1.0, px);
     } else {
       gl_PointSize = vis <= 0.0 ? 0.0 : aSize * uSize * uPixelRatio / -mv.z * grow;
     }
@@ -128,6 +136,7 @@ const FRAG = /* glsl */`
   varying float vGlyph;
   varying float vTwinkle;
   varying float vBig;
+  varying float vShade;
   void main() {
     if (uLook > 3.5) {
       // constellation : étoile douce, avec quatre branches pour les plus grosses
@@ -141,21 +150,10 @@ const FRAG = /* glsl */`
       gl_FragColor = vec4(mix(vec3(1.0), hue, 0.5) * a, 1.0); // ajouté à l'image (mélange additif)
       return;
     }
-    if (uLook > 1.5) {
-      // emojis : l'image en couleur, sans teinte
-      vec2 pc = gl_PointCoord;
-      vec4 t = texture2D(tEmoji, vec2((vGlyph + pc.x) / uGlyphCount, 1.0 - pc.y));
-      if (t.a < 0.35) discard;
-      gl_FragColor = vec4(t.rgb, 1.0);
-      return;
-    }
     if (uLook > 0.5) {
-      vec2 pc = gl_PointCoord;
-      float g = texture2D(tGlyphs, vec2((vGlyph + pc.x) / uGlyphCount, 1.0 - pc.y)).r;
-      g = smoothstep(0.3, 0.6, g);
-      if (g < 0.05) discard; // seul le dessin de la lettre est visible
+      // grille : couleur de la partie (avec la profondeur) + numéro de son caractère dans l'alpha
       vec3 hue = vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 1e-4);
-      gl_FragColor = vec4(hue * 0.92 * g, 1.0);
+      gl_FragColor = vec4(hue * vShade, (vGlyph + 1.0) / 16.0);
       return;
     }
     float d = length(gl_PointCoord - 0.5);
@@ -193,7 +191,7 @@ function makeEmojiAtlas() {
   const canvas = document.createElement('canvas');
   canvas.width = S * GLYPHS.length; canvas.height = S;
   const ctx = canvas.getContext('2d');
-  ctx.font = `${S * 0.78}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.font = `${S * 0.9}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   [...GLYPHS].forEach((c, i) => ctx.fillText(EMOJIS[c] || '✨', S * (i + 0.5), S * 0.54));
   const tex = new THREE.CanvasTexture(canvas);
@@ -250,8 +248,13 @@ export class Cloud {
     this.col.push(c.r, c.g, c.b);
     this.size.push(s);
     this.grp.push(this.gid);
+    // un seul caractère par pièce (pétale, foliole, tête…) : les formes se lisent mieux dans la grille
     const set = this.glyphs || '.';
-    this.glyph.push(Math.max(0, GLYPHS.indexOf(set[Math.floor(Math.random() * set.length)])));
+    if (this._glyphGid !== this.gid || this._glyphSet !== set) {
+      this._glyphGid = this.gid; this._glyphSet = set;
+      this._glyphPick = Math.max(0, GLYPHS.indexOf(set[Math.floor(Math.random() * set.length)]));
+    }
+    this.glyph.push(this._glyphPick);
     this.keep.push(Math.random());
   }
 
@@ -344,6 +347,9 @@ export class Cloud {
         uOpacity: { value: pointOpacity },
         uKeep: { value: 0.03 },            // part des points dessinés (lettres, emojis, étoiles)
         uGlyphPx: { value: 12 },           // leur taille, en pixels d'écran
+        uRefDepth: { value: 6.4 },         // distance caméra–bouquet (pour assombrir le fond)
+        uCode: { value: 0 },               // 1 pendant le dessin de la grille (src/glyphgrid.js)
+        uCellPx: { value: 18 },            // taille d'une case de la grille, en pixels réels
         uGlyphCount: { value: GLYPHS.length },
         tGlyphs: { value: makeGlyphAtlas() },
         tEmoji: { value: makeEmojiAtlas() },
