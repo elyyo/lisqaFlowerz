@@ -11,11 +11,6 @@
 <style>
   html, body { margin: 0; height: 100%; background: #05060c; overflow: hidden; touch-action: none; }
   canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
-  #label {
-    position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
-    text-align: center; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
-    color: rgba(235, 235, 240, .5); pointer-events: none;
-  }
   #message {
     position: fixed; left: 50%; transform: translateX(-50%);
     bottom: calc(max(5vh, 68px) + env(safe-area-inset-bottom));
@@ -114,6 +109,16 @@
   #player .volume button { width: 22px; height: 18px; color: rgba(240, 238, 246, .8); }
   #player .volume svg { width: 14px; height: 14px; }
   #player .vol { flex: 1; height: 14px; margin: 0; accent-color: rgb(255, 140, 170); cursor: pointer; }
+  #rotate {
+    display: none; position: fixed; inset: 0; z-index: 20; place-items: center;
+    background: #020308; color: rgba(240, 238, 246, .88);
+    font: 15px/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace;
+    text-shadow: 0 0 6px rgba(240, 238, 246, .35);
+  }
+  #rotate .cursor { animation: blink 1.05s steps(1) infinite; }
+  @media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
+    #rotate { display: grid; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -123,7 +128,6 @@
 </script>
 </head>
 <body>
-<div id="label"></div>
 <pre id="message" aria-live="polite"></pre>
 <div id="signature"></div>
 <div id="player" class="ui" hidden></div>
@@ -135,6 +139,7 @@
   <button class="next" type="button" aria-label="Version suivante">›</button>
   <div class="dots" aria-hidden="true"></div>
 </div>
+<div id="rotate" aria-live="polite"><pre>↻ tourne ton téléphone<span class="cursor">_</span></pre></div>
 <div id="intro" role="button" aria-label="Ouvrir" hidden><pre><span class="txt"></span><span class="cursor">_</span></pre></div>
 <script>
   (function () {
@@ -151,12 +156,6 @@
     }, 500);
   })();
 </script>
-<script>
-  if (location.protocol === 'file:') {
-    document.getElementById('label').textContent =
-      'ouvre apercu.bat (double-clic) au lieu de index.html';
-  }
-</script>
-<script type="module" src="main.js?v=1.18"></script>
+<script type="module" src="main.js?v=1.19"></script>
 </body>
 </html>

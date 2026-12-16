@@ -108,9 +108,6 @@ const LINE_FRAG = `
 const FRAG = `
   uniform float uOpacity;
   uniform float uLook;
-  uniform float uGlyphCount;
-  uniform sampler2D tGlyphs;
-  uniform sampler2D tEmoji;
   varying vec3 vColor;
   varying float vGlyph;
   varying float vTwinkle;
@@ -138,42 +135,6 @@ const FRAG = `
     gl_FragColor = vec4(vColor * uOpacity, 1.0);
   }
 `;
-
-function makeGlyphAtlas() {
-  const S = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = S * GLYPHS.length; canvas.height = S;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#fff';
-  ctx.font = `bold ${S * 0.95}px ui-monospace, Menlo, Consolas, "Roboto Mono", monospace`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  [...GLYPHS].forEach((c, i) => ctx.fillText(c, S * (i + 0.5), S * 0.55));
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
-  return tex;
-}
-
-export const EMOJIS = {
-  '*': '🌺', '+': '🌹', 'x': '✨',
-  '#': '🌿', '%': '🍀', '@': '🌿',
-  '/': '🍃', '\\': '🌿', '|': '🌱',
-  '~': '🎀', '=': '🎀', '.': '✨', 'o': '💫',
-};
-
-function makeEmojiAtlas() {
-  const S = 96;
-  const canvas = document.createElement('canvas');
-  canvas.width = S * GLYPHS.length; canvas.height = S;
-  const ctx = canvas.getContext('2d');
-  ctx.font = `${S * 0.9}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  [...GLYPHS].forEach((c, i) => ctx.fillText(EMOJIS[c] || '✨', S * (i + 0.5), S * 0.54));
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
-  return tex;
-}
 
 export class Cloud {
   constructor() {
@@ -315,9 +276,6 @@ export class Cloud {
         uRefDepth: { value: 6.4 },
         uCode: { value: 0 },
         uCellPx: { value: 18 },
-        uGlyphCount: { value: GLYPHS.length },
-        tGlyphs: { value: makeGlyphAtlas() },
-        tEmoji: { value: makeEmojiAtlas() },
         ...anim,
       },
       vertexShader: VERT,

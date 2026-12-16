@@ -18,8 +18,6 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Cloud } from './src/cloud.js';
-import { createLily } from './src/lily.js';
-import { createLeaf, createBud } from './src/cannabis.js';
 import { createBouquet } from './src/bouquet.js';
 import { createStars } from './src/stars.js';
 import { createMoon } from './src/moon.js';
@@ -28,8 +26,8 @@ import { createSkyExtras } from './src/sky.js';
 import { createAsciiPasses } from './src/ascii.js';
 import { LOOKS, DEFAULT_LOOK, createHoloPass } from './src/looks.js';
 import { GlyphGridPass } from './src/glyphgrid.js';
+import { createPetals } from './src/petals.js';
 
-const VUE = new URLSearchParams(location.search).get('vue') || 'bouquet';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 const T_SKIP = parseFloat(new URLSearchParams(location.search).get('t')) || 0;
@@ -43,41 +41,17 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 100);
-const target = new THREE.Vector3(0, VUE === 'bouquet' ? -0.35 : -0.1, 0);
+const target = new THREE.Vector3(0, -0.35, 0);
 
 const cloud = new Cloud();
 const world = new THREE.Group();
 scene.add(world);
-const mat = (pos, euler, s = 1) => new THREE.Matrix4().compose(
-  new THREE.Vector3(...pos),
-  new THREE.Quaternion().setFromEuler(new THREE.Euler(...euler)),
-  new THREE.Vector3(s, s, s),
-);
-const label = document.getElementById('label');
-let moon = null;
-let bowInfo = null;
-
-if (VUE === 'bouquet') {
-  const made = createBouquet(cloud);
-  const occluders = made.occluders;
-  bowInfo = made.bow;
-  world.add(occluders);
-  scene.add(createStars(DPR));
-  moon = createMoon(DPR);
-  scene.add(moon);
-  label.textContent = '';
-} else if (VUE === 'lys') {
-  createLily(cloud, { seed: 7, matrix: mat([0, 0.35, 0], [0.95, 0, 0.08]), stemEnd: new THREE.Vector3(0.05, -2.6, -0.5) });
-  label.textContent = 'étape 1 · un lys · glisse pour tourner (temporaire)';
-} else {
-  createLeaf(cloud, { seed: 3, matrix: mat([-0.55, -0.35, 0], [-0.35, 0.2, 0.12], 1.25) });
-  createBud(cloud, { seed: 5, matrix: mat([1.05, -0.55, 0.1], [0.1, 0, -0.08], 1.3) });
-  label.textContent = 'étape 2 · feuille et tête de cannabis · glisse pour tourner (temporaire)';
-}
-const t0 = performance.now();
+const bouquet = createBouquet(cloud);
+scene.add(createStars(DPR));
+const moon = createMoon(DPR);
+scene.add(moon);
 const { group, pointsMaterial, lineMaterial, webMaterial, anim } = cloud.build(DPR);
 world.add(group);
-console.log('points :', cloud.count, '· lignes de la toile :', cloud.meshSegments, '·', Math.round(performance.now() - t0), 'ms');
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(target);
@@ -94,7 +68,9 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.
 composer.addPass(bloom);
 const asciiPasses = createAsciiPasses(DPR);
 const holoPass = createHoloPass(DPR);
-const gridPass = new GlyphGridPass({ world, camera, pointsMaterial, pixelRatio: DPR });
+const petals = createPetals({ lilies: bouquet.lilies, sizeUniform: pointsMaterial.uniforms.uSize, pixelRatio: DPR, camera, world });
+world.add(petals.group);
+const gridPass = new GlyphGridPass({ world, camera, pointsMaterial, pixelRatio: DPR, hide: [petals.group] });
 gridPass.enabled = false;
 const imagePasses = { ...asciiPasses, holo: holoPass, grid: gridPass };
 for (const p of Object.values(imagePasses)) composer.addPass(p);
@@ -109,16 +85,13 @@ function fit() {
   const aspect = innerWidth / innerHeight;
   camera.aspect = aspect;
   camera.updateProjectionMatrix();
-  const dist = VUE === 'bouquet'
-    ? Math.max(6.4, 4.1 / aspect)
-    : 4.6 * Math.max(1, 0.62 / aspect);
-  const start = VUE === 'lys' ? [1.6, 0.5, 4.3] : [0, 0.3, 4.6];
-  const rel = camera.position.lengthSq() === 0 ? new THREE.Vector3(...start) : camera.position.clone().sub(target);
-  if (VUE === 'bouquet') target.y = aspect > 1 ? -0.34 : -0.18;
-  if (moon) moon.position.set(aspect > 1 ? 5 : 0, aspect > 1 ? -2.0 : 0, 0);
+  const dist = Math.max(6.4, 4.1 / aspect);
+  const rel = camera.position.lengthSq() === 0 ? new THREE.Vector3(0, 0.3, 4.6) : camera.position.clone().sub(target);
+  target.y = aspect > 1 ? -0.34 : -0.18;
+  moon.position.set(aspect > 1 ? 5 : 0, aspect > 1 ? -2.0 : 0, 0);
   controls.target.copy(target);
   camera.position.copy(rel.setLength(dist).add(target));
-  pointsMaterial.uniforms.uSize.value = (VUE === 'bouquet' ? 6.5 : 9) * dist / 4.6;
+  pointsMaterial.uniforms.uSize.value = 6.5 * dist / 4.6;
   const pxPerUnit = innerHeight / (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   screenScale = TOUCH_SCREEN ? THREE.MathUtils.clamp(pxPerUnit / SCREEN_REF, 0.45, 1) : 1;
   for (const p of Object.values(asciiPasses)) p.setScale(screenScale);
@@ -160,7 +133,7 @@ const msgEl = document.getElementById('message');
 let msgText = '';
 let msgTimes = [];
 function setMessage(lines) {
-  msgText = VUE === 'bouquet' ? lines.join('\n') : '';
+  msgText = lines.join('\n');
   msgTimes = [];
   let t = 0;
   for (const ch of msgText) {
@@ -188,7 +161,7 @@ function updateMessage(time) {
   msgEl.classList.toggle('typing', n < msgTimes.length);
 }
 const sigEl = document.getElementById('signature');
-sigEl.textContent = VUE === 'bouquet' ? CONFIG.signature : '';
+sigEl.textContent = CONFIG.signature;
 
 const STYLES = Object.keys(LOOKS);
 const NAMES = {
@@ -207,7 +180,7 @@ function setStyle(mode) {
   currentStyle = mode;
   const L = { ...DEFAULT_LOOK, ...LOOKS[mode] };
   for (const [k, p] of Object.entries(imagePasses)) p.enabled = k === L.pass;
-  if (L.pass === 'grid') gridPass.configure({ cell: L.cell, emoji: !!L.emoji });
+  if (L.pass === 'grid') gridPass.configure({ cell: L.cell });
   anim.uLook.value = L.look;
   const u = pointsMaterial.uniforms;
   u.uKeep.value = L.keep;
@@ -275,10 +248,7 @@ for (const mode of STYLES) { setStyle(mode); composer.render(); }
 currentStyle = null;
 setStyle(URL_STYLE || 'dots');
 
-const playerReady = VUE === 'bouquet'
-  ? createPlayer(document.getElementById('player'), { autostart: !hasIntro })
-  : null;
-if (VUE !== 'bouquet') document.getElementById('player').remove();
+const playerReady = createPlayer(document.getElementById('player'), { autostart: !hasIntro });
 
 const clock = new THREE.Clock();
 let started = false;
@@ -318,20 +288,18 @@ function updateUi(time) {
 }
 
 const replayBtn = document.getElementById('replay');
-if (VUE === 'bouquet') {
-  replayBtn.addEventListener('click', () => {
-    skip = 0;
-    clock.start();
-    msgEl.replaceChildren();
-    msgEl.classList.remove('typing');
-    msgShown = -1;
-    const others = CONFIG.rejouer.filter((m) => m && m.length);
-    setMessage(others.length ? others[replayCount++ % others.length] : CONFIG.message);
-    setStyle('dots');
-    orbit.k = 0; orbit.ramp = ROTATION.demarrage;
-    nextSwitch = null;
-  });
-} else replayBtn.remove();
+replayBtn.addEventListener('click', () => {
+  skip = 0;
+  clock.start();
+  msgEl.replaceChildren();
+  msgEl.classList.remove('typing');
+  msgShown = -1;
+  const others = CONFIG.rejouer.filter((m) => m && m.length);
+  setMessage(others.length ? others[replayCount++ % others.length] : CONFIG.message);
+  setStyle('dots');
+  orbit.k = 0; orbit.ramp = ROTATION.demarrage;
+  nextSwitch = null;
+});
 let dragging = false;
 controls.addEventListener('start', () => { dragging = true; });
 controls.addEventListener('end', () => { dragging = false; });
@@ -357,8 +325,10 @@ function autoCamera(dt) {
   camera.position.copy(controls.target).add(orbit.off);
   camera.lookAt(controls.target);
 }
-const skyExtras = moon ? createSkyExtras({ scene, camera, moon, dom: renderer.domElement, pixelRatio: DPR }) : null;
+const skyExtras = createSkyExtras({ scene, camera, moon, dom: renderer.domElement, pixelRatio: DPR });
 window.__dbg.skyExtras = skyExtras;
+window.__dbg.petals = petals;
+window.__dbg.bouquet = bouquet;
 let lastFrame = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now();
@@ -368,11 +338,12 @@ renderer.setAnimationLoop(() => {
   anim.uTime.value = started ? skip + clock.getElapsedTime() : 0;
   holoPass.uniforms.uTime.value = anim.uTime.value;
   updateMessage(anim.uTime.value);
-  if (started && VUE === 'bouquet' && !autoPaused) updateRotation(anim.uTime.value);
+  if (started && !autoPaused) updateRotation(anim.uTime.value);
   updateUi(anim.uTime.value);
   pointsMaterial.uniforms.uRefDepth.value = camera.position.distanceTo(controls.target);
-  if (started && VUE === 'bouquet' && !autoPaused) autoCamera(dt);
+  if (started && !autoPaused) autoCamera(dt);
   if (started && skyExtras) skyExtras.update(dt);
+  petals.update(started ? dt : 0, anim.uTime.value > cloud.duration);
   tilt.x += (tilt.tx - tilt.x) * 0.06;
   tilt.y += (tilt.ty - tilt.y) * 0.06;
   world.rotation.set(tilt.x, tilt.y, 0);

@@ -202,6 +202,25 @@ export function createBouquet(cloud, { seed = 21 } = {}) {
       .add(new THREE.Vector3(jitter(MESS), jitter(MESS), jitter(MESS)));
     heads.push({ kind, pos, n: n.normalize() });
   }
+  const minGap = (a, b) => (a.kind === 'lily' && b.kind === 'lily' ? 0.54 : (a.kind === 'lily' || b.kind === 'lily' ? 0.36 : 0));
+  for (let it = 0; it < 60; it++) {
+    for (let i = 0; i < heads.length; i++) for (let j = i + 1; j < heads.length; j++) {
+      const a = heads[i], b = heads[j], m = minGap(a, b);
+      const d = a.pos.distanceTo(b.pos);
+      if (d >= m) continue;
+      const push = b.pos.clone().sub(a.pos).normalize().multiplyScalar((m - d) * 0.5);
+      a.pos.sub(push); b.pos.add(push);
+    }
+    for (const h of heads) {
+      const off = h.pos.clone().sub(DOME.center);
+      const r = off.length();
+      off.y /= DOME.stretch;
+      const polar = Math.min(Math.acos(Math.max(-1, Math.min(1, off.clone().normalize().y))), DOME.maxPolar);
+      const az = Math.atan2(off.z, off.x);
+      h.n.set(Math.sin(polar) * Math.cos(az), Math.cos(polar) * DOME.stretch, Math.sin(polar) * Math.sin(az)).normalize();
+      h.pos.copy(DOME.center).addScaledVector(h.n, r);
+    }
+  }
   const headDir = ({ pos, n }, j) => n.clone().multiplyScalar(0.75)
     .addScaledVector(pos.clone().sub(TIE).normalize(), 0.35)
     .add(new THREE.Vector3(jitter(j), jitter(j), jitter(j))).normalize();
@@ -316,7 +335,5 @@ export function createBouquet(cloud, { seed = 21 } = {}) {
   createRibbon(cloud, rand);
   cloud.anim = null;
   cloud.glyphs = null;
-
-  const bow = { position: TIE.clone().add(new THREE.Vector3(0, 0, BOW_Z)), size: BOW, appear: T_RIBBON };
-  return { occluders: new THREE.Group(), bow };
+  return { lilies: lilyHeads.map((h) => ({ pos: h.pos.clone(), dir: headDir(h, 0) })) };
 }

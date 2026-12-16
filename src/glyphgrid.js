@@ -32,22 +32,20 @@ export class GlyphGridPass extends Pass {
     this.pixelRatio = pixelRatio;
     this.cellCss = 9;
     this.scale = 1;
-    this.emoji = false;
     this.code = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true });
-    const u = pointsMaterial.uniforms;
     this.quad = new FullScreenQuad(new THREE.ShaderMaterial({
       uniforms: {
         tDiffuse: { value: null }, tCode: { value: this.code.texture },
-        tLetters: { value: makeLetterAtlas() }, tEmoji: { value: u.tEmoji.value },
-        uCount: { value: GLYPHS.length }, uEmoji: { value: 0 },
+        tLetters: { value: makeLetterAtlas() },
+        uCount: { value: GLYPHS.length },
         uCell: { value: 18 }, uRes: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.Vector2(1, 1) },
       },
       vertexShader: `
         varying vec2 vUv;
         void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `
-        uniform sampler2D tDiffuse, tCode, tLetters, tEmoji;
-        uniform float uCount, uEmoji, uCell;
+        uniform sampler2D tDiffuse, tCode, tLetters;
+        uniform float uCount, uCell;
         uniform vec2 uRes, uGrid;
         varying vec2 vUv;
         void main() {
@@ -59,24 +57,17 @@ export class GlyphGridPass extends Pass {
           if (idx < 0.0) { gl_FragColor = vec4(bg, 1.0); return; }
           vec2 local = fract(frag / uCell);
           vec2 at = vec2((idx + local.x) / uCount, local.y);
-          float shade = max(code.r, max(code.g, code.b));
           vec3 back = bg * 0.12;
-          if (uEmoji > 0.5) {
-            vec4 t = texture2D(tEmoji, at);
-            gl_FragColor = vec4(mix(back, t.rgb * shade, t.a), 1.0);
-          } else {
-            float g = smoothstep(0.2, 0.55, texture2D(tLetters, at).r);
-            gl_FragColor = vec4(mix(back, code.rgb, g), 1.0);
-          }
+          float g = smoothstep(0.2, 0.55, texture2D(tLetters, at).r);
+          gl_FragColor = vec4(mix(back, code.rgb, g), 1.0);
         }`,
     }));
   }
 
   get cellPx() { return this.cellCss * this.pixelRatio * this.scale; }
 
-  configure({ cell, emoji }) {
-    this.cellCss = cell; this.emoji = emoji;
-    this.quad.material.uniforms.uEmoji.value = emoji ? 1 : 0;
+  configure({ cell }) {
+    this.cellCss = cell;
     if (this._w) this.setSize(this._w, this._h);
   }
   setScale(k) { this.scale = k; if (this._w) this.setSize(this._w, this._h); }
