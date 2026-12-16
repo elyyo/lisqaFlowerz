@@ -27,6 +27,7 @@ import { createAsciiPasses } from './src/ascii.js';
 import { LOOKS, DEFAULT_LOOK, createHoloPass } from './src/looks.js';
 import { GlyphGridPass } from './src/glyphgrid.js';
 import { createPetals } from './src/petals.js';
+import { TransitionPass } from './src/transition.js';
 
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -74,6 +75,8 @@ const gridPass = new GlyphGridPass({ world, camera, pointsMaterial, pixelRatio: 
 gridPass.enabled = false;
 const imagePasses = { ...asciiPasses, holo: holoPass, grid: gridPass };
 for (const p of Object.values(imagePasses)) composer.addPass(p);
+const transition = new TransitionPass();
+composer.addPass(transition);
 composer.addPass(new OutputPass());
 window.__dbg = { asciiPasses, holoPass, bloom, composer, renderer, scene, camera, controls, anim, world, cloud };
 
@@ -221,13 +224,20 @@ function updateRotation(time) {
   if (URL_STYLE) return;
   if (nextSwitch === null) nextSwitch = time + ROTATION.changement;
   if (time < nextSwitch) return;
-  setStyle(STYLES[(STYLES.indexOf(currentStyle) + 1) % STYLES.length]);
+  requestStyle(STYLES[(STYLES.indexOf(shownStyle()) + 1) % STYLES.length]);
   nextSwitch += ROTATION.changement;
   if (nextSwitch <= time) nextSwitch = time + ROTATION.changement;
 }
+let pendingStyle = null;
+const shownStyle = () => pendingStyle || currentStyle;
+function requestStyle(mode) {
+  if (mode === shownStyle()) return;
+  if (!started) { setStyle(mode); return; }
+  pendingStyle = mode;
+}
 function stepStyle(d) {
-  const i = STYLES.indexOf(currentStyle);
-  setStyle(STYLES[(i + d + STYLES.length) % STYLES.length]);
+  const i = STYLES.indexOf(shownStyle());
+  requestStyle(STYLES[(i + d + STYLES.length) % STYLES.length]);
   nextSwitch = null;
 }
 styleEl.querySelector('.prev').addEventListener('click', () => stepStyle(-1));
@@ -296,7 +306,7 @@ replayBtn.addEventListener('click', () => {
   msgShown = -1;
   const others = CONFIG.rejouer.filter((m) => m && m.length);
   setMessage(others.length ? others[replayCount++ % others.length] : CONFIG.message);
-  setStyle('dots');
+  requestStyle('dots');
   orbit.k = 0; orbit.ramp = ROTATION.demarrage;
   nextSwitch = null;
 });
@@ -329,6 +339,7 @@ const skyExtras = createSkyExtras({ scene, camera, moon, dom: renderer.domElemen
 window.__dbg.skyExtras = skyExtras;
 window.__dbg.petals = petals;
 window.__dbg.bouquet = bouquet;
+window.__dbg.transition = transition;
 let lastFrame = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now();
@@ -348,5 +359,9 @@ renderer.setAnimationLoop(() => {
   tilt.y += (tilt.ty - tilt.y) * 0.06;
   world.rotation.set(tilt.x, tilt.y, 0);
   controls.update(dt);
+  transition.update(dt);
+  const switching = pendingStyle;
+  if (switching) transition.capture();
   composer.render();
+  if (switching) { pendingStyle = null; setStyle(switching); transition.start(); }
 });
