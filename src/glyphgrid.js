@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { GLYPHS } from './cloud.js';
 
-// Caractères de la grille : chacun agrandi pour bien remplir sa case (un « + » ou un « * » sont petits d'origine)
 function makeLetterAtlas() {
   const S = 64, canvas = document.createElement('canvas');
   canvas.width = S * GLYPHS.length; canvas.height = S;
@@ -26,18 +25,13 @@ function makeLetterAtlas() {
   return tex;
 }
 
-// Versions CARACTÈRES et EMOJIS : le bouquet dessiné sur une grille alignée, comme un dessin ASCII.
-// 1) Les points du bouquet sont dessinés à part, à la résolution de la grille (un pixel = une case) :
-//    chaque case garde la couleur et le caractère de la partie la plus proche (lys *, feuilles /, tiges |…).
-// 2) Chaque case de l'écran est remplie avec ce caractère (ou son emoji), par-dessus le ciel.
-// Le ciel, la lune, les étoiles restent dessinés normalement.
 export class GlyphGridPass extends Pass {
   constructor({ world, camera, pointsMaterial, hide = [], pixelRatio }) {
     super();
     this.world = world; this.camera = camera; this.points = pointsMaterial; this.hide = hide;
     this.pixelRatio = pixelRatio;
-    this.cellCss = 9;     // taille d'une case en pixels d'écran (réglée par version dans src/looks.js)
-    this.scale = 1;       // échelle d'écran (plus petite sur téléphone : même rendu que sur PC)
+    this.cellCss = 9;
+    this.scale = 1;
     this.emoji = false;
     this.code = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true });
     const u = pointsMaterial.uniforms;
@@ -48,10 +42,10 @@ export class GlyphGridPass extends Pass {
         uCount: { value: GLYPHS.length }, uEmoji: { value: 0 },
         uCell: { value: 18 }, uRes: { value: new THREE.Vector2(1, 1) }, uGrid: { value: new THREE.Vector2(1, 1) },
       },
-      vertexShader: /* glsl */`
+      vertexShader: `
         varying vec2 vUv;
         void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: /* glsl */`
+      fragmentShader: `
         uniform sampler2D tDiffuse, tCode, tLetters, tEmoji;
         uniform float uCount, uEmoji, uCell;
         uniform vec2 uRes, uGrid;
@@ -62,11 +56,11 @@ export class GlyphGridPass extends Pass {
           vec2 cell = floor(frag / uCell);
           vec4 code = texture2D(tCode, (cell + 0.5) / uGrid);
           float idx = floor(code.a * 16.0 + 0.5) - 1.0;
-          if (idx < 0.0) { gl_FragColor = vec4(bg, 1.0); return; }   // case vide : le ciel
+          if (idx < 0.0) { gl_FragColor = vec4(bg, 1.0); return; }
           vec2 local = fract(frag / uCell);
           vec2 at = vec2((idx + local.x) / uCount, local.y);
-          float shade = max(code.r, max(code.g, code.b));            // profondeur : plus sombre au fond
-          vec3 back = bg * 0.12;                                      // le bouquet cache le ciel derrière lui
+          float shade = max(code.r, max(code.g, code.b));
+          vec3 back = bg * 0.12;
           if (uEmoji > 0.5) {
             vec4 t = texture2D(tEmoji, at);
             gl_FragColor = vec4(mix(back, t.rgb * shade, t.a), 1.0);
@@ -96,7 +90,6 @@ export class GlyphGridPass extends Pass {
   }
 
   render(renderer, writeBuffer, readBuffer) {
-    // 1) la grille : qui occupe chaque case
     const pu = this.points.uniforms;
     pu.uCode.value = 1; pu.uCellPx.value = this.cellPx;
     const was = this.hide.map((o) => o && o.visible);
@@ -109,7 +102,6 @@ export class GlyphGridPass extends Pass {
     renderer.setClearColor(clear, alpha);
     this.hide.forEach((o, i) => { if (o) o.visible = was[i]; });
     pu.uCode.value = 0;
-    // 2) les caractères par-dessus le ciel
     this.quad.material.uniforms.tDiffuse.value = readBuffer.texture;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     if (this.clear) renderer.clear();

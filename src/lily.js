@@ -1,13 +1,10 @@
 import * as THREE from 'three';
 import { mulberry32 } from './rng.js';
 
-// Un lys : 6 tépales (3 externes plus étroits, 3 internes plus larges) qui partent
-// en trompette puis se recourbent, 6 étamines, 1 pistil, et une tige.
-
 export const LILY_COLORS = {
-  heart: new THREE.Color('#7d0a1f'), // cœur des pétales
+  heart: new THREE.Color('#7d0a1f'),
   red:   new THREE.Color('#d6173a'),
-  pink:  new THREE.Color('#ffb4c8'), // bords et pointes
+  pink:  new THREE.Color('#ffb4c8'),
   stem:  new THREE.Color('#3c8c50'),
 };
 
@@ -22,11 +19,9 @@ function petalColor(u, v, out) {
   return out;
 }
 
-// Largeur du tépale le long de sa longueur (0 = base, 1 = pointe) : lancéolé, pointu
 const widthProfile = (u) => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.7)), 0.85);
 
 function makeTepal(o) {
-  // Nervure centrale : courbe dans le plan (rayon, hauteur) dont l'angle augmente → recourbure
   const N = 80, spine = [];
   let r = o.r0, y = o.y0;
   const ds = o.length / N;
@@ -40,7 +35,6 @@ function makeTepal(o) {
   const L = new THREE.Vector3(-Math.sin(o.az), 0, Math.cos(o.az));
   const T = new THREE.Vector3(), Nrm = new THREE.Vector3();
 
-  // u : le long du tépale, v : en travers (-1 bord gauche, 1 bord droit)
   function at(u, v, out = new THREE.Vector3()) {
     const f = u * N, i = Math.min(N - 1, Math.floor(f)), k = f - i;
     const s0 = spine[i], s1 = spine[i + 1];
@@ -50,7 +44,6 @@ function makeTepal(o) {
     T.copy(R).multiplyScalar(Math.sin(th)).addScaledVector(Y, Math.cos(th));
     Nrm.crossVectors(T, L);
     const w = widthProfile(u) * o.width;
-    // creusé en gouttière à la base, bords qui se retournent vers la pointe, bords ondulés
     const cup = o.cup * (1 - smooth(u * 1.4)) - o.curl * smooth((u - 0.35) / 0.65);
     const off = cup * v * v * w
       + o.wave * Math.sin(u * o.waveFreq + o.phase + v * 2) * Math.pow(Math.abs(v), 3) * w;
@@ -77,11 +70,6 @@ function sprinkleEllipsoid(cloud, rand, center, axis, halfLen, radius, n, color,
   }
 }
 
-/**
- * Ajoute un lys dans `cloud`.
- * matrix : position/orientation de la fleur (axe local Y = direction d'ouverture)
- * stemEnd : point (monde) où la tige se termine en bas
- */
 export function createLily(cloud, { seed = 1, matrix = new THREE.Matrix4(), stemEnd = new THREE.Vector3(0, -2.5, 0), density = 1, stemBend = 0.7, drawStem = true, sizeMul = 1, lineBoost = 1, colorMul = 1, bloom = null } = {}) {
   const rand = mulberry32(seed);
   const jitter = (s) => (rand() - 0.5) * s;
@@ -90,10 +78,8 @@ export function createLily(cloud, { seed = 1, matrix = new THREE.Matrix4(), stem
 
   cloud.matrix = matrix;
 
-  // Éclosion : chaque pièce s'ouvre depuis le cœur de la fleur, pétale après pétale
   const heart = new THREE.Vector3().applyMatrix4(matrix);
   const span = 1.1 * matrix.getMaxScaleOnAxis();
-  // Bouton fermé : chaque point est replié vers l'axe de la fleur, en fuseau
   const inv = matrix.clone().invert();
   const budOf = (v) => {
     const q = v.clone().applyMatrix4(inv);
@@ -109,7 +95,6 @@ export function createLily(cloud, { seed = 1, matrix = new THREE.Matrix4(), stem
       : { from: heart, t0: bloom.t0 + a * d, t1: bloom.t0 + b * d, span, pull: 1 };
   };
 
-  // --- Tépales ---
   for (let i = 0; i < 6; i++) {
     const inner = i % 2 === 1;
     const t = makeTepal({
@@ -138,7 +123,6 @@ export function createLily(cloud, { seed = 1, matrix = new THREE.Matrix4(), stem
       cloud.point(p, petalColor(u, v, c).multiplyScalar(colorMul), (0.7 + rand() * 0.6) * sizeMul);
     }
 
-    // lignes fines : contours, nervure centrale, deux nervures latérales
     for (const v of [-1, -0.45, 0, 0.45, 1]) {
       const uEnd = Math.abs(v) === 1 ? 1 : 0.9;
       const pts = [];
@@ -147,7 +131,6 @@ export function createLily(cloud, { seed = 1, matrix = new THREE.Matrix4(), stem
     }
   }
 
-  // --- Étamines ---
   open(0.6, 1);
   const filCol = LILY_COLORS.red.clone().lerp(LILY_COLORS.pink, 0.25);
   const antherCol = new THREE.Color('#a3122f');
@@ -173,7 +156,6 @@ export function createLily(cloud, { seed = 1, matrix = new THREE.Matrix4(), stem
     sprinkleEllipsoid(cloud, rand, tip, axis, 0.075, 0.02, Math.round(170 * density), antherCol, 1.1);
   }
 
-  // --- Pistil ---
   {
     const az = rand() * Math.PI * 2;
     const R = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
@@ -197,7 +179,6 @@ export function createLily(cloud, { seed = 1, matrix = new THREE.Matrix4(), stem
     }
   }
 
-  // --- Réceptacle ---
   open(0, 0.1);
   cloud.group();
   for (let n = 0; n < 120 * density; n++) {
@@ -210,7 +191,6 @@ export function createLily(cloud, { seed = 1, matrix = new THREE.Matrix4(), stem
   cloud.matrix = null;
   if (bloom) cloud.anim = null;
 
-  // --- Tige (en coordonnées monde) ---
   const base = new THREE.Vector3(0, -0.08, 0).applyMatrix4(matrix);
   const axisW = Y.clone().transformDirection(matrix);
   if (!drawStem) return { base, axis: axisW };

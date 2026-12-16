@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05060c">
 <title>lisqa flowers</title>
-<!-- icône de l'onglet : le cœur de la signature -->
 <link rel="icon" type="image/png" href="favicon.png">
-<!-- icône quand on ajoute le site à l'écran d'accueil de l'iPhone -->
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="lisqa flowers">
 <style>
@@ -18,29 +16,25 @@
     text-align: center; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
     color: rgba(235, 235, 240, .5); pointer-events: none;
   }
-  /* Le message, façon terminal, tapé lettre par lettre sous le bouquet */
   #message {
     position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(max(5vh, 68px) + env(safe-area-inset-bottom)); /* au-dessus des boutons du bas */
+    bottom: calc(max(5vh, 68px) + env(safe-area-inset-bottom));
     width: max-content; max-width: min(88vw, 34em);
     margin: 0; white-space: pre-wrap; text-align: left;
     font: 15px/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace;
     color: rgba(240, 238, 246, .9);
-    /* ombre sombre derrière les lettres : lisible même devant la galaxie */
     text-shadow: 0 0 3px rgba(2, 3, 8, .95), 0 0 10px rgba(2, 3, 8, .8), 0 0 6px rgba(240, 238, 246, .3);
     pointer-events: none;
   }
   #message .cursor { animation: blink 1.05s steps(1) infinite; }
   #message.typing .cursor { animation: none; }
   @keyframes blink { 50% { opacity: 0; } }
-  /* Signature discrète, en haut à gauche, visible dès le début */
   #signature {
     position: fixed; left: calc(12px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top));
     font: 10px/1.4 ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace;
     letter-spacing: .02em;
     color: rgba(240, 238, 246, .32); pointer-events: none;
   }
-  /* Versions : ‹ [ NOM ] › en bas à droite, avec un petit point par version dessous */
   #style {
     position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom));
     display: grid; grid-template-columns: 30px 28px auto 28px; align-items: center; justify-items: center;
@@ -56,15 +50,13 @@
     -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   }
   #style button:hover, #style button:focus-visible { color: rgba(240, 238, 246, 1); outline: none; }
-  #style .name { width: 11.4em; text-align: center; white-space: nowrap; } /* largeur du nom le plus long : le bloc ne bouge pas */
-  /* bouton pause (à gauche, sur toute la hauteur) : arrête les changements de version et la caméra automatique */
+  #style .name { width: 11.4em; text-align: center; white-space: nowrap; }
   #style .auto { grid-row: 1 / span 2; align-self: stretch; height: auto; border-right: 1px solid rgba(240, 238, 246, .14); margin: -3px 0 -5px; }
   #style .auto svg { width: 11px; height: 11px; fill: currentColor; }
   #style .auto[aria-pressed="true"] { color: rgba(255, 140, 170, .95); }
   #style .dots { grid-column: 2 / -1; display: flex; gap: 5px; margin-top: 2px; }
   #style .dots i { width: 4px; height: 4px; border-radius: 50%; background: rgba(240, 238, 246, .22); }
   #style .dots i.on { background: rgba(255, 140, 170, .9); }
-  /* Écran d'ouverture : « touche l'écran 🌹 » tapé comme le message ; disparaît en fondu au toucher */
   #intro {
     position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
     background: #020308; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
@@ -78,10 +70,8 @@
   }
   #intro .cursor { animation: blink 1.05s steps(1) infinite; }
   #intro.typing .cursor { animation: none; }
-  /* Boutons cachés pendant l'éclosion, puis apparition en fondu */
   .ui { transition: opacity 1.2s ease; }
   .ui.ui-hidden { opacity: 0; pointer-events: none; }
-  /* Bouton Rejouer : en bas à gauche, même style que le sélecteur */
   #replay {
     position: fixed; left: calc(10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom));
     padding: 5px 8px; border: 1px solid rgba(240, 238, 246, .14); border-radius: 6px;
@@ -90,7 +80,6 @@
     font: 11px/1.2 ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace; letter-spacing: .04em;
     color: rgba(240, 238, 246, .6); -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   }
-  /* téléphone : texte des boutons du bas un peu plus petit pour que tout tienne sur une ligne */
   @media (max-width: 480px) {
     #replay, #style { font-size: 10px; }
     #style button { width: 24px; }
@@ -98,7 +87,6 @@
     #style .auto { width: 28px; }
   }
   #replay:hover, #replay:focus-visible { color: rgba(240, 238, 246, .9); outline: none; }
-  /* Lecteur de musique : petite barre discrète en haut à droite */
   #player {
     position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(34px + env(safe-area-inset-top));
     display: grid; grid-template-columns: 34px minmax(0, 1fr) 26px 30px 26px; align-items: center; gap: 0 6px;
@@ -121,7 +109,6 @@
   #player .toggle svg { width: 17px; height: 17px; fill: #fff; }
   #player .bar { grid-column: 1 / -1; height: 2px; margin-top: 6px; background: rgba(240, 238, 246, .12); border-radius: 2px; cursor: pointer; }
   #player .fill { height: 100%; width: 0; background: rgba(255, 140, 170, .85); border-radius: 2px; }
-  /* Volume : seulement avec une souris (ordinateur) */
   #player .volume { grid-column: 1 / -1; display: none; align-items: center; gap: 6px; margin-top: 6px; }
   @media (hover: hover) and (pointer: fine) { #player .volume { display: flex; } }
   #player .volume button { width: 22px; height: 18px; color: rgba(240, 238, 246, .8); }
@@ -150,13 +137,11 @@
 </div>
 <div id="intro" role="button" aria-label="Ouvrir" hidden><pre><span class="txt"></span><span class="cursor">_</span></pre></div>
 <script>
-  // Écran d'ouverture : affiché tout de suite (avant le chargement du bouquet), texte tapé lettre par lettre.
-  // Pas d'écran d'ouverture pour les essais (?t=…, ?style=…, ?vue=…).
   (function () {
     var q = new URLSearchParams(location.search);
     if (q.has('t') || q.has('style') || q.has('vue')) return;
     var el = document.getElementById('intro'), txt = el.querySelector('.txt');
-    var TEXTE = "touche l'écran 🌹", VITESSE = 55; // millisecondes par lettre
+    var TEXTE = "touche l'écran 🌹", VITESSE = 55;
     var chars = Array.from(TEXTE), n = 0;
     el.hidden = false; el.classList.add('typing');
     document.querySelectorAll('.ui').forEach(function (u) { u.classList.add('ui-hidden'); });
@@ -167,13 +152,11 @@
   })();
 </script>
 <script>
-  // Ouvert par double-clic : le navigateur bloque les modules locaux.
   if (location.protocol === 'file:') {
     document.getElementById('label').textContent =
       'ouvre apercu.bat (double-clic) au lieu de index.html';
   }
 </script>
-<!-- ?v=… : à changer à chaque mise en ligne, pour que les téléphones prennent tout de suite le nouveau main.js -->
-<script type="module" src="main.js?v=1.17"></script>
+<script type="module" src="main.js?v=1.18"></script>
 </body>
 </html>

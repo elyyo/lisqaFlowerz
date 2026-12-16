@@ -2,12 +2,6 @@ import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
-// Les versions ASCII « filtre » : l'image calculée normalement est transformée en caractères.
-//  ASCII 1 et 2 : grille, chaque case devient un caractère selon sa lumière (1 fine avec halo, 2 nette sans halo)
-//  ASCII 3 : grille avec contours - / | \
-// (ASCII 4 : les lettres sont posées directement sur les fleurs, voir src/cloud.js et main.js)
-
-// ---------- ASCII 1 et 2 : grille ----------
 export const GRID_VERSIONS = {
   ascii1: { chars: ' .:-=+*#%@', cell: 6, gain: 1.6, floor: 0.06, peakMix: 0.6, dim: 0.35, sharp: false, bloom: true },
   ascii2: { chars: ' .:-=+*#%@', cell: 9, gain: 1.7, floor: 0.1, peakMix: 1.0, dim: 0.55, sharp: true, bloom: false },
@@ -39,10 +33,10 @@ function createGridPass(pixelRatio, v) {
       uGain: { value: v.gain }, uFloor: { value: v.floor }, uPeakMix: { value: v.peakMix },
       uDim: { value: v.dim }, uSharp: { value: v.sharp ? 1 : 0 },
     },
-    vertexShader: /* glsl */`
+    vertexShader: `
       varying vec2 vUv;
       void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */`
+    fragmentShader: `
       uniform sampler2D tDiffuse, tAtlas;
       uniform float uCount, uCell, uGain, uFloor, uPeakMix, uDim, uSharp;
       uniform vec2 uRes;
@@ -72,27 +66,20 @@ function createGridPass(pixelRatio, v) {
       }`,
   });
   pass.setSize = (w, h) => pass.uniforms.uRes.value.set(w, h);
-  // k : échelle d'écran (1 sur un écran de PC ; plus petit sur téléphone, où le bouquet est plus petit)
   pass.setScale = (k) => { pass.uniforms.uCell.value = v.cell * pixelRatio * k; };
   return pass;
 }
 
-// ---------- ASCII 3 : contours ----------
-// Version ASCII, à la manière d'un vrai dessin en caractères :
-//  - les CONTOURS (bord d'un lys contre les feuilles, d'une feuille contre le ciel...) sont tracés
-//    avec - / | \ selon leur direction, en couleur vive ;
-//  - l'INTÉRIEUR des formes est rempli de caractères plus ou moins denses selon la lumière, plus sombres.
-// Deux étapes sur la carte graphique : 1) une image réduite à une case = un pixel ; 2) le dessin des caractères.
-export const ASCII = { // réglages de ASCII 3
-  fill: ' .:-=+*#',   // remplissage, du plus sombre au plus clair (le premier est un espace = rien)
-  cell: 8,            // taille d'une case, en pixels d'écran (plus petit = plus fin)
-  gain: 1.6,          // plus grand = remplissage plus dense
-  floor: 0.08,        // en dessous de cette lumière : case vide (le fond reste noir)
-  edge: 0.55,         // sensibilité des contours (plus petit = plus de contours)
-  fillDim: 0.55,      // luminosité du remplissage par rapport aux contours
-  colors: true,       // true : garde les couleurs ; false : blanc doux
+export const ASCII = {
+  fill: ' .:-=+*#',
+  cell: 8,
+  gain: 1.6,
+  floor: 0.08,
+  edge: 0.55,
+  fillDim: 0.55,
+  colors: true,
 };
-const EDGES = '|/-\\'; // contours : vertical, diagonale montante, horizontal, diagonale descendante
+const EDGES = '|/-\\';
 
 function makeAtlas(chars) {
   const S = 64;
@@ -109,7 +96,7 @@ function makeAtlas(chars) {
   return tex;
 }
 
-const VERT = /* glsl */`
+const VERT = `
   varying vec2 vUv;
   void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
@@ -122,11 +109,10 @@ class AsciiPass extends Pass {
       minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, type: THREE.HalfFloatType, depthBuffer: false,
     });
 
-    // 1) image réduite : chaque pixel = la moyenne de sa case (rgb) et son point le plus brillant (a)
     this.down = new FullScreenQuad(new THREE.ShaderMaterial({
       uniforms: { tDiffuse: { value: null }, uCell: { value: this.cellPx }, uRes: { value: new THREE.Vector2(1, 1) } },
       vertexShader: VERT,
-      fragmentShader: /* glsl */`
+      fragmentShader: `
         uniform sampler2D tDiffuse; uniform float uCell; uniform vec2 uRes;
         void main() {
           vec2 base = floor(gl_FragCoord.xy) * uCell;
@@ -140,7 +126,6 @@ class AsciiPass extends Pass {
         }`,
     }));
 
-    // 2) caractères
     this.main = new FullScreenQuad(new THREE.ShaderMaterial({
       uniforms: {
         tCells: { value: this.cells.texture },
@@ -154,13 +139,12 @@ class AsciiPass extends Pass {
         uFillDim: { value: ASCII.fillDim }, uColors: { value: ASCII.colors ? 1 : 0 },
       },
       vertexShader: VERT,
-      fragmentShader: /* glsl */`
+      fragmentShader: `
         uniform sampler2D tCells, tAtlas;
         uniform float uFillCount, uCount, uCell, uGain, uFloor, uEdge, uFillDim, uColors;
         uniform vec2 uRes, uGrid;
         varying vec2 vUv;
         vec4 at(vec2 cell) { return texture2D(tCells, (cell + 0.5) / uGrid); }
-        // valeur qui distingue bien les éléments : le rouge des lys ressort sur le vert des feuilles
         float key(vec4 c) { return sqrt(max(c.a, 0.0)) * 0.5 + sqrt(max(c.r, 0.0)) * 0.5; }
         void main() {
           vec2 frag = vUv * uRes;
@@ -176,9 +160,8 @@ class AsciiPass extends Pass {
           float light = pow(clamp((c.a - uFloor) * uGain, 0.0, 1.0), 0.4545);
           float idx; float bright;
           if (mag > uEdge && c.a > uFloor * 0.5) {
-            // contour : caractère selon la direction du bord (perpendiculaire à la pente)
-            float th = mod(atan(gy, gx) + 3.14159265, 3.14159265); // 0..pi
-            float k = floor(mod(th / 0.78539816 + 0.5, 4.0));      // 0 : |   1 : \\   2 : -   3 : /
+            float th = mod(atan(gy, gx) + 3.14159265, 3.14159265);
+            float k = floor(mod(th / 0.78539816 + 0.5, 4.0));
             idx = uFillCount + (k < 0.5 ? 0.0 : k < 1.5 ? 3.0 : k < 2.5 ? 2.0 : 1.0);
             bright = 1.0;
           } else {
@@ -228,7 +211,6 @@ class AsciiPass extends Pass {
   }
 }
 
-// Toutes les passes ASCII « filtre », à ajouter au rendu ; une seule est active à la fois
 export function createAsciiPasses(pixelRatio) {
   const passes = {
     ascii1: createGridPass(pixelRatio, GRID_VERSIONS.ascii1),
@@ -238,5 +220,4 @@ export function createAsciiPasses(pixelRatio) {
   for (const p of Object.values(passes)) p.enabled = false;
   return passes;
 }
-// halo lumineux gardé ou non selon la version
 

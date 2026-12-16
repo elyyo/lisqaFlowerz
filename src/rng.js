@@ -1,4 +1,3 @@
-// Générateur aléatoire déterministe : le bouquet est identique à chaque ouverture.
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {

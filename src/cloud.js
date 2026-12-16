@@ -1,22 +1,12 @@
 import * as THREE from 'three';
 
-// Accumule des points et des lignes, puis les envoie à la carte graphique en un seul bloc.
-// Chaque point appartient à une « pièce » (un pétale, une foliole…). À la construction,
-// chaque point est relié par une ligne fine à ses plus proches voisins de la même pièce :
-// c'est ce qui donne la toile de lignes.
-
-// Animation commune aux points et aux lignes :
-// - éclosion : chaque sommet part de `aFrom` et rejoint sa place à partir de l'instant `aBirth`
-// - brise : léger balancement, nul au nœud du ruban, plus ample vers le haut du bouquet
-const ANIM = /* glsl */`
+const ANIM = `
   attribute vec3 aFrom;
   attribute float aBirth;
   attribute float aShow;
   uniform float uTime;
   uniform float uGrow;
   uniform float uWind;
-  // e : avancement vers la place finale ; renvoie aussi la visibilité (le sommet peut
-  // apparaître avant de bouger, ex. un bouton de lys fermé qui s'ouvre plus tard)
   vec3 animate(out float e, out float vis) {
     float k = clamp((uTime - aBirth) / uGrow, 0.0, 1.0);
     e = 1.0 - pow(1.0 - k, 3.0);
@@ -30,13 +20,9 @@ const ANIM = /* glsl */`
   }
 `;
 
-// Version ASCII 4 : chaque point peut être dessiné comme un caractère (une partie seulement,
-// pour que les lettres restent lisibles). Caractères disponibles, dans l'ordre de l'image `tGlyphs` :
 export const GLYPHS = '*+x#%@/\\|~=.o';
 
-// Façon de dessiner (uLook, choisi par le sélecteur, réglages dans src/looks.js) :
-// 0 points ronds · 1 lettres (ASCII 4) · 2 emojis · 3 néon (lignes seules) · 4 constellation
-const VERT = /* glsl */`
+const VERT = `
   attribute vec3 aColor;
   attribute float aSize;
   attribute float aGlyph;
@@ -60,20 +46,16 @@ const VERT = /* glsl */`
     vec4 mv = modelViewMatrix * vec4(animate(e, vis), 1.0);
     gl_Position = projectionMatrix * mv;
     float grow = 0.3 + 0.7 * vis;
-    bool hidden = vis <= 0.0 || aKeep > uKeep; // versions où seule une partie des points est dessinée
+    bool hidden = vis <= 0.0 || aKeep > uKeep;
     vTwinkle = 1.0; vBig = 0.0; vShade = 1.0;
     if (uLook > 3.5) {
-      // constellation : petites étoiles qui scintillent, quelques-unes plus grosses avec des branches
       vBig = step(aKeep, uKeep * 0.07);
       gl_PointSize = hidden ? 0.0 : uGlyphPx * (1.0 + 2.5 * vBig) * uPixelRatio * grow;
       float speed = 0.8 + 2.2 * fract(aKeep * 977.0);
       vTwinkle = 0.35 + 0.65 * (0.5 + 0.5 * sin(uTime * speed + aKeep * 6283.0));
     } else if (uLook > 2.5) {
-      gl_PointSize = 0.0; // néon : pas de points, seulement les lignes
+      gl_PointSize = 0.0;
     } else if (uLook > 0.5) {
-      // Caractères / Emojis : les points ne sont pas dessinés à l'écran. Ils sont dessinés à part, à la
-      // résolution d'une grille (une case = un pixel), pour savoir quelle partie du bouquet occupe chaque case
-      // (voir src/glyphgrid.js). Plus sombre au fond, pour garder la profondeur.
       vShade = clamp(1.0 - (-mv.z - uRefDepth) * 0.45, 0.3, 1.0);
       float px = aSize * uSize * uPixelRatio / -mv.z * grow / uCellPx;
       gl_PointSize = (uCode < 0.5 || vis <= 0.0) ? 0.0 : max(1.0, px);
@@ -82,12 +64,11 @@ const VERT = /* glsl */`
     }
     vColor = aColor;
     vGlyph = aGlyph;
-    // point caché : certaines cartes graphiques dessinent quand même 1 pixel, on l'envoie hors de l'écran
     if (gl_PointSize <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   }
 `;
 
-const LINE_VERT = /* glsl */`
+const LINE_VERT = `
   attribute vec3 color;
   varying vec3 vColor;
   varying float vE;
@@ -98,12 +79,11 @@ const LINE_VERT = /* glsl */`
     gl_Position = projectionMatrix * modelViewMatrix * vec4(animate(e, vis), 1.0);
     vColor = color;
     vE = vis;
-    // un nombre au hasard par petite zone du bouquet : chaque « tube » de néon grésille à son rythme
     vSeed = fract(sin(dot(floor(position * 6.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
   }
 `;
 
-const LINE_FRAG = /* glsl */`
+const LINE_FRAG = `
   uniform float uOpacity;
   uniform float uLook;
   uniform float uTime;
@@ -113,9 +93,8 @@ const LINE_FRAG = /* glsl */`
   void main() {
     if (vE <= 0.0) discard;
     if (uLook > 2.5 && uLook < 3.5) {
-      // néon : couleur pure et vive, avec de petites coupures de temps en temps
       vec3 hue = vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 1e-4);
-      hue = pow(clamp(hue, 0.0, 1.0), vec3(1.8)); // borné : une valeur négative ferait tout virer au noir avec le halo
+      hue = pow(clamp(hue, 0.0, 1.0), vec3(1.8));
       float tick = floor(uTime * 14.0);
       float cut = step(0.985, fract(sin(tick * 12.9898 + vSeed * 78.233) * 43758.5453));
       float hum = 0.9 + 0.1 * sin(uTime * 50.0 + vSeed * 40.0);
@@ -126,7 +105,7 @@ const LINE_FRAG = /* glsl */`
   }
 `;
 
-const FRAG = /* glsl */`
+const FRAG = `
   uniform float uOpacity;
   uniform float uLook;
   uniform float uGlyphCount;
@@ -139,7 +118,6 @@ const FRAG = /* glsl */`
   varying float vShade;
   void main() {
     if (uLook > 3.5) {
-      // constellation : étoile douce, avec quatre branches pour les plus grosses
       vec2 q = gl_PointCoord - 0.5;
       float d = length(q) * 2.0;
       float core = exp(-d * d * 9.0);
@@ -147,17 +125,16 @@ const FRAG = /* glsl */`
       float a = (core + 0.7 * rays) * vTwinkle;
       if (a < 0.01) discard;
       vec3 hue = vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 1e-4);
-      gl_FragColor = vec4(mix(vec3(1.0), hue, 0.5) * a, 1.0); // ajouté à l'image (mélange additif)
+      gl_FragColor = vec4(mix(vec3(1.0), hue, 0.5) * a, 1.0);
       return;
     }
     if (uLook > 0.5) {
-      // grille : couleur de la partie (avec la profondeur) + numéro de son caractère dans l'alpha
       vec3 hue = vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 1e-4);
       gl_FragColor = vec4(hue * vShade, (vGlyph + 1.0) / 16.0);
       return;
     }
     float d = length(gl_PointCoord - 0.5);
-    if (d > 0.5) discard; // point rond, bord net
+    if (d > 0.5) discard;
     gl_FragColor = vec4(vColor * uOpacity, 1.0);
   }
 `;
@@ -177,8 +154,6 @@ function makeGlyphAtlas() {
   return tex;
 }
 
-// Version Emojis : l'emoji qui remplace chaque caractère de GLYPHS (même ordre).
-// lys * + · têtes de cannabis # % @ · feuilles / \\ · tiges | · ruban ~ = · autres . x o
 export const EMOJIS = {
   '*': '🌺', '+': '🌹', 'x': '✨',
   '#': '🌿', '%': '🍀', '@': '🌿',
@@ -205,18 +180,13 @@ export class Cloud {
     this.pos = []; this.col = []; this.size = []; this.grp = []; this.glyph = []; this.keep = [];
     this.lpos = []; this.lcol = [];
     this.from = []; this.birth = []; this.show = []; this.lfrom = []; this.lbirth = []; this.lshow = [];
-    // Éclosion en cours de dessin : { from (monde), t0, t1, span, pull, show?, fromFn? }
-    // null = présent dès le début. `show` : instant où le sommet apparaît (par défaut à sa naissance) ;
-    // `fromFn(v)` : position de départ sur mesure (ex. le bouton fermé)
     this.anim = null;
-    // caractères des points ajoutés ensuite (version ASCII 4), ex. '*+' pour les lys ; null = '.'
     this.glyphs = null;
     this.matrix = null;
     this.gid = 0;
     this._v = new THREE.Vector3();
   }
 
-  // Commence une nouvelle pièce : les points d'avant et d'après ne seront pas reliés entre eux
   group() { this.gid++; return this; }
 
   _t(p) {
@@ -225,7 +195,6 @@ export class Cloud {
     return this._v;
   }
 
-  // Point de départ et instant d'apparition d'un sommet, selon l'éclosion en cours
   _birth(v, fromOut, birthOut, showOut) {
     const a = this.anim;
     if (!a) { fromOut.push(v.x, v.y, v.z); birthOut.push(0); showOut.push(0); return; }
@@ -248,7 +217,6 @@ export class Cloud {
     this.col.push(c.r, c.g, c.b);
     this.size.push(s);
     this.grp.push(this.gid);
-    // un seul caractère par pièce (pétale, foliole, tête…) : les formes se lisent mieux dans la grille
     const set = this.glyphs || '.';
     if (this._glyphGid !== this.gid || this._glyphSet !== set) {
       this._glyphGid = this.gid; this._glyphSet = set;
@@ -258,7 +226,6 @@ export class Cloud {
     this.keep.push(Math.random());
   }
 
-  // colorFn(t) reçoit t de 0 à 1 le long de la ligne
   polyline(pts, colorFn) {
     let prev = null, pc = null;
     pts.forEach((p, i) => {
@@ -276,7 +243,6 @@ export class Cloud {
 
   get count() { return this.pos.length / 3; }
 
-  // Relie chaque point à ses k plus proches voisins de la même pièce (distance max `maxDist`)
   _mesh(k, maxDist) {
     const n = this.count, P = this.pos, G = this.grp, C = this.col;
     const inv = 1 / maxDist, max2 = maxDist * maxDist;
@@ -328,7 +294,6 @@ export class Cloud {
 
   build(pixelRatio, { pointOpacity = 0.85, lineOpacity = 0.35, meshOpacity = 0.5, meshK = 3, meshMax = 0.09 } = {}) {
     const group = new THREE.Group();
-    // uniformes partagés par les points et les lignes : temps, durée de pousse, force de la brise
     const anim = { uTime: { value: 0 }, uGrow: { value: 1.3 }, uWind: { value: 0.022 }, uLook: { value: 0 } };
 
     const g = new THREE.BufferGeometry();
@@ -345,11 +310,11 @@ export class Cloud {
         uPixelRatio: { value: pixelRatio },
         uSize: { value: 9 },
         uOpacity: { value: pointOpacity },
-        uKeep: { value: 0.03 },            // part des points dessinés (lettres, emojis, étoiles)
-        uGlyphPx: { value: 12 },           // leur taille, en pixels d'écran
-        uRefDepth: { value: 6.4 },         // distance caméra–bouquet (pour assombrir le fond)
-        uCode: { value: 0 },               // 1 pendant le dessin de la grille (src/glyphgrid.js)
-        uCellPx: { value: 18 },            // taille d'une case de la grille, en pixels réels
+        uKeep: { value: 0.03 },
+        uGlyphPx: { value: 12 },
+        uRefDepth: { value: 6.4 },
+        uCode: { value: 0 },
+        uCellPx: { value: 18 },
         uGlyphCount: { value: GLYPHS.length },
         tGlyphs: { value: makeGlyphAtlas() },
         tEmoji: { value: makeEmojiAtlas() },
@@ -357,7 +322,6 @@ export class Cloud {
       },
       vertexShader: VERT,
       fragmentShader: FRAG,
-      // points opaques : ceux de devant cachent ceux de derrière (rendu choisi : pas de blanc saturé)
       transparent: false,
       depthWrite: true,
     });
@@ -366,7 +330,7 @@ export class Cloud {
     group.add(pts);
     let last = 0;
     for (const t of this.birth) if (t > last) last = t;
-    this.duration = last + anim.uGrow.value; // fin de l'éclosion, en secondes
+    this.duration = last + anim.uGrow.value;
 
     const makeLines = (pos, col, from, birth, show, opacity) => {
       const lg = new THREE.BufferGeometry();
@@ -379,17 +343,14 @@ export class Cloud {
         uniforms: { uOpacity: { value: opacity }, ...anim },
         vertexShader: LINE_VERT,
         fragmentShader: LINE_FRAG,
-        // mélange normal : les lignes qui se croisent ne virent pas au blanc
         transparent: true, depthWrite: false,
       });
       const ls = new THREE.LineSegments(lg, m);
-      ls.frustumCulled = false; // les sommets bougent dans le shader
+      ls.frustumCulled = false;
       return ls;
     };
-    // contours et nervures dessinés à la main
     const outline = makeLines(this.lpos, this.lcol, this.lfrom, this.lbirth, this.lshow, lineOpacity);
     group.add(outline);
-    // toile : chaque point relié à ses voisins
     const mesh = this._mesh(meshK, meshMax);
     const web = makeLines(mesh.pos, mesh.col, mesh.from, mesh.birth, mesh.show, meshOpacity);
     group.add(web);

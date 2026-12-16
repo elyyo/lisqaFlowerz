@@ -1,17 +1,6 @@
 import * as THREE from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
-// ============================================================
-//  Réglages de chaque version du sélecteur (en bas à droite)
-// ============================================================
-// look    : façon de dessiner les points et les lignes
-//           0 points ronds · 1 lettres · 2 emojis · 3 néon · 4 constellation
-// pass    : filtre appliqué à toute l'image (versions ASCII 1 à 3 et Hologramme)
-// bloom   : force du halo lumineux (0 = pas de halo) · radius : étalement du halo
-// points  : afficher les points ? · outline : opacité des contours · web : opacité de la toile (0 = cachée)
-// keep    : part des points dessinés (étoiles) · px : leur taille en pixels
-// cell    : Caractères / Emojis : taille d'une case de la grille, en pixels d'écran (plus petit = plus fin)
-// L'ordre de ce tableau = l'ordre des versions (boutons ‹ › et changement automatique), puis on recommence
 export const LOOKS = {
   dots:          { look: 0, bloom: 0.45 },
   holo:          { look: 0, bloom: 0.6, pass: 'holo' },
@@ -24,8 +13,6 @@ export const LOOKS = {
 };
 export const DEFAULT_LOOK = { radius: 0.4, points: true, outline: 0.35, web: 0.5, keep: 0.03, px: 12, additive: false };
 
-// Version Hologramme : l'image passe en cyan (rose pour les lys), avec des lignes de balayage,
-// une bande claire qui descend, un léger scintillement et des petits glitchs de temps en temps.
 export function createHoloPass(pixelRatio) {
   const pass = new ShaderPass({
     uniforms: {
@@ -33,11 +20,11 @@ export function createHoloPass(pixelRatio) {
       uTime: { value: 0 },
       uDpr: { value: pixelRatio },
     },
-    vertexShader: /* glsl */`
+    vertexShader: `
       varying vec2 vUv;
       void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
     `,
-    fragmentShader: /* glsl */`
+    fragmentShader: `
       uniform sampler2D tDiffuse;
       uniform float uTime;
       uniform float uDpr;
@@ -46,7 +33,6 @@ export function createHoloPass(pixelRatio) {
       float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
       void main() {
         vec2 uv = vUv;
-        // glitch : par moments, des bandes horizontales se décalent
         float tick = floor(uTime * 10.0);
         float band = floor(uv.y * 30.0);
         float glitch = step(0.94, hash(tick * 1.7));
@@ -55,17 +41,16 @@ export function createHoloPass(pixelRatio) {
 
         vec3 c = texture2D(tDiffuse, uv).rgb;
         float lum = peak(c);
-        float red = smoothstep(0.15, 0.55, (c.r - max(c.g, c.b)) / (lum + 1e-4)); // lys = rouge
+        float red = smoothstep(0.15, 0.55, (c.r - max(c.g, c.b)) / (lum + 1e-4));
         vec3 cyan = vec3(0.25, 0.95, 1.0), pink = vec3(1.0, 0.35, 0.85);
         vec3 col = mix(cyan, pink, red) * lum * 1.3;
-        // franges de couleur sur les bords
         col += vec3(1.0, 0.2, 0.6) * peak(texture2D(tDiffuse, uv + vec2(split, 0.0)).rgb) * 0.25;
         col += vec3(0.2, 0.6, 1.0) * peak(texture2D(tDiffuse, uv - vec2(split, 0.0)).rgb) * 0.25;
 
-        float scan = 0.7 + 0.3 * sin(gl_FragCoord.y * 3.14159 / (1.5 * uDpr));   // lignes de balayage
+        float scan = 0.7 + 0.3 * sin(gl_FragCoord.y * 3.14159 / (1.5 * uDpr));
         float d = vUv.y - (1.0 - fract(uTime * 0.12));
-        float bar = exp(-d * d * 900.0);                                         // bande claire qui descend
-        float flick = 0.92 + 0.08 * hash(floor(uTime * 24.0));                   // scintillement
+        float bar = exp(-d * d * 900.0);
+        float flick = 0.92 + 0.08 * hash(floor(uTime * 24.0));
         col = col * scan * flick * (1.0 + 0.8 * bar) + cyan * bar * 0.03;
         gl_FragColor = vec4(col, 1.0);
       }

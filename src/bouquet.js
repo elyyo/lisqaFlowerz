@@ -3,74 +3,57 @@ import { mulberry32 } from './rng.js';
 import { createLily, LILY_COLORS } from './lily.js';
 import { createLeaf, createBud, CANNABIS_COLORS } from './cannabis.js';
 
-// Le bouquet complet, rond (beau de tous les côtés) : des lys et des branches de cannabis
-// indépendantes (tige, tête au bout, feuilles le long de la tige) répartis en spirale sur un dôme,
-// une collerette de feuilles tout autour, noués par un ruban rouge.
-
 export const RIBBON_COLORS = {
-  fill: new THREE.Color('#ff1a3c'), // rouge vif
+  fill: new THREE.Color('#ff1a3c'),
   line: new THREE.Color('#ff7d8f'),
 };
 
 const Y = new THREE.Vector3(0, 1, 0);
 const FORWARD = new THREE.Vector3(0, 0, 1);
-const TIE = new THREE.Vector3(0, -0.75, 0); // point où les tiges se rejoignent
-const BOTTOM_Y = -1.4;                       // bas des tiges
-const BOW = 1.1;   // taille du nœud
-const BAND_R = 0.102; // rayon de l'anneau de ruban autour des tiges (serré contre le faisceau)
-const BOW_Z = BAND_R + 0.02; // le nœud est collé contre l'anneau
+const TIE = new THREE.Vector3(0, -0.75, 0);
+const BOTTOM_Y = -1.4;
+const BOW = 1.1;
+const BAND_R = 0.102;
+const BOW_Z = BAND_R + 0.02;
 
-// Densités (nombre de points) : moins de points, mais tous reliés entre eux
 const D_LILY = 0.5, D_BUD = 0.45, D_LEAF = 0.2;
-const LILY_SIZE = 1.2;   // taille des points des lys (ils doivent ressortir du feuillage)
-const LILY_LINES = 1.4;  // éclat des contours et nervures des lys
-const LILY_GLOW = 0.62;  // luminosité de chaque point de lys (plus bas = rouge plus profond, moins blanc)
-const MESS = 0.1;      // désordre : décalage aléatoire des têtes
+const LILY_SIZE = 1.2;
+const LILY_LINES = 1.4;
+const LILY_GLOW = 0.62;
+const MESS = 0.1;
 
-// Forme du bouquet : les têtes sont posées en spirale sur un dôme
 const DOME = {
-  count: 18,                              // nombre de têtes (une sur deux est un lys)
-  center: new THREE.Vector3(0, 0.05, 0),  // centre du dôme
-  radius: 0.64,                           // rayon du dôme (plus petit = plus serré)
-  stretch: 1.05,                          // > 1 : dôme un peu plus haut que large
-  maxPolar: 1.4,                          // jusqu'où les têtes descendent sur les côtés (radians depuis le haut)
+  count: 18,
+  center: new THREE.Vector3(0, 0.05, 0),
+  radius: 0.64,
+  stretch: 1.05,
+  maxPolar: 1.4,
 };
 const LILY_SCALE = 0.5, BUD_SCALE = 0.5, LEAF_SCALE = 0.4;
-const LEAF_SIZES = [0.6, 0.8, 1, 1, 1.25, 1.5]; // tailles possibles des feuilles (× LEAF_SCALE)
-const LEAVES_PER_BRANCH = [0.2, 0.9];   // feuilles le long de chaque branche de cannabis
-// Collerette : tiges feuillues tout autour, sous les fleurs
+const LEAF_SIZES = [0.6, 0.8, 1, 1, 1.25, 1.5];
+const LEAVES_PER_BRANCH = [0.2, 0.9];
 const COLLAR = { count: 8, radius: 0.62, y: -0.25, leaves: [0.6] };
-const LEAF_RISE = 1.0; // inclinaison des feuilles vers le haut le long de la tige (0 = perpendiculaire, 1 ≈ 45°)
+const LEAF_RISE = 1.0;
 
-// Éclosion (en secondes depuis l'ouverture de la page). Deux façons au choix :
-//  'boutons' : tout le bouquet est là dès la première image, seuls les lys bougent : boutons fermés
-//              qui s'ouvrent l'un après l'autre, pétale par pétale (le choix du brief)
-//  'pousse'  : tout pousse depuis le vide : tiges, ruban, têtes, feuilles, puis les lys
 const INTRO = 'boutons';
 const GROW = INTRO === 'pousse';
 const T_STEMS = GROW ? [0, 1.8] : [-9, -9];
 const T_RIBBON = GROW ? [1.0, 2.2] : [-9, -9];
 const T_BUDS = GROW ? [2.0, 3.6] : [-9, -9];
 const T_LEAVES = GROW ? [2.4, 4.6] : [-9, -9];
-// lys n°i : s'ouvre à partir de START + i×GAP, pendant OPEN secondes
-// le dernier lys a fini de s'ouvrir à TOTAL secondes
 const T_LILY_START = GROW ? 2.8 : 0.5, T_LILY_OPEN = 2.4, T_LILY_TOTAL = GROW ? 8 : 6.8;
-// Caractères de chaque élément dans la version ASCII 4 (lettres posées sur les fleurs)
 const GLYPH = { lily: '*+', bud: '#%@', leaf: '/\\', stem: '|', ribbon: '~=' };
 
-const PULL = GROW ? 1 : 0.15; // 1 = chaque pièce part de son point d'attache ; petit = elle apparaît presque en place
+const PULL = GROW ? 1 : 0.15;
 
-// Orientation : l'axe local Y pointe vers `dir`, tourné de `twist` autour de lui
 function aim(pos, dir, scale, twist = 0) {
   const q = new THREE.Quaternion().setFromUnitVectors(Y, dir.clone().normalize())
     .multiply(new THREE.Quaternion().setFromAxisAngle(Y, twist));
   return new THREE.Matrix4().compose(pos, q, new THREE.Vector3(scale, scale, scale));
 }
 
-// Feuille : folioles vers `dir`, face tournée vers `face`
 function aimLeaf(pos, dir, scale, face = FORWARD, roll = 0) {
   const yAxis = dir.clone().normalize();
-  // face = la direction demandée, mêlée de « vers le haut » pour ne jamais être alignée avec la feuille
   const f = face.clone().addScaledVector(Y, 0.6).normalize().applyAxisAngle(yAxis, roll);
   f.addScaledVector(yAxis, -f.dot(yAxis));
   if (f.lengthSq() < 0.05) f.copy(face).addScaledVector(yAxis, -face.dot(yAxis));
@@ -82,12 +65,10 @@ function aimLeaf(pos, dir, scale, face = FORWARD, roll = 0) {
   return m;
 }
 
-// Tige d'un seul tenant : de la fleur jusqu'en bas, en passant par le nœud
 function fullStem(cloud, rand, pts, color) {
   const keepGlyphs = cloud.glyphs;
   cloud.glyphs = GLYPH.stem;
   const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-  // la tige pousse depuis le bas
   cloud.anim = { from: pts[pts.length - 1].clone(), t0: T_STEMS[0], t1: T_STEMS[1], span: curve.getLength(), pull: 0.08 * PULL };
   const n = Math.round(curve.getLength() * 70);
   const p = new THREE.Vector3();
@@ -102,11 +83,10 @@ function fullStem(cloud, rand, pts, color) {
   return curve;
 }
 
-// Place de chaque tige dans le faisceau (au nœud, puis en bas)
 function makeBundle(rand) {
   let i = 0;
   return () => {
-    const a = i++ * 2.39996 + rand() * 0.3; // angle d'or : tiges bien réparties
+    const a = i++ * 2.39996 + rand() * 0.3;
     const r = 0.025 + 0.07 * Math.sqrt(rand());
     const tie = TIE.clone().add(new THREE.Vector3(Math.cos(a) * r, (rand() - 0.5) * 0.03, Math.sin(a) * r));
     const bottom = new THREE.Vector3(Math.cos(a) * r * 2.8 + (rand() - 0.5) * 0.08, BOTTOM_Y - rand() * 0.15, Math.sin(a) * r * 2.8);
@@ -134,7 +114,6 @@ function inPoly(p, poly) {
   }
   return inside;
 }
-// distance d'un point au bord d'un polygone
 function edgeDist(p, poly) {
   let best = Infinity;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -148,12 +127,10 @@ function edgeDist(p, poly) {
 }
 const mirror2 = (pts) => pts.map((p) => V2(-p.x, p.y));
 
-// ---------- Ruban : bande autour des tiges + nœud (deux boucles, deux pans) ----------
 function createRibbon(cloud, rand) {
   const C = RIBBON_COLORS;
   const p = new THREE.Vector3();
 
-  // bande qui fait le tour des tiges
   cloud.group();
   for (let i = 0; i < 300; i++) {
     const a = rand() * Math.PI * 2, h = (rand() - 0.5) * 0.12;
@@ -166,7 +143,6 @@ function createRibbon(cloud, rand) {
     cloud.polyline(ring, () => C.line);
   }
 
-  // ---- Nœud papillon : la silhouette d'origine, gonflée comme un coussin ----
   const loopL = [
     ...bez2(V2(0, 0.04), V2(-0.18, 0.34), V2(-0.56, 0.3), V2(-0.53, 0.05)),
     ...bez2(V2(-0.53, 0.05), V2(-0.5, -0.18), V2(-0.2, -0.12), V2(0, -0.04)),
@@ -177,8 +153,7 @@ function createRibbon(cloud, rand) {
   const tailL = [V2(-0.04, -0.04), V2(-0.16, -0.3), V2(-0.3, -0.58), V2(-0.24, -0.52), V2(-0.18, -0.6), V2(-0.08, -0.32), V2(0.02, -0.06)];
   const tailR = [V2(0.04, -0.04), V2(0.14, -0.28), V2(0.27, -0.55), V2(0.2, -0.5), V2(0.15, -0.57), V2(0.06, -0.3), V2(-0.02, -0.06)];
 
-  // gonflement : nul sur le bord, maximal au milieu de la forme ; face avant et face arrière
-  const PUFF_FRONT = 0.07, PUFF_BACK = 0.045; // épaisseur des boucles (avant / arrière)
+  const PUFF_FRONT = 0.07, PUFF_BACK = 0.045;
   const base = (q) => BOW_Z + 0.06 * Math.max(0, 0.3 - Math.abs(q.x));
   const to3 = (q, z) => new THREE.Vector3(q.x * BOW, q.y * BOW, z).add(TIE);
   const q = V2(0, 0);
@@ -187,7 +162,7 @@ function createRibbon(cloud, rand) {
     for (let i = 0, placed = 0; placed < want && i < 80000; i++) {
       q.set(-0.6 + rand() * 1.2, -0.65 + rand() * 1.0);
       if (!inPoly(q, shape)) continue;
-      const h = Math.sqrt(Math.min(1, edgeDist(q, shape) / 0.11)); // 0 au bord → 1 au cœur
+      const h = Math.sqrt(Math.min(1, edgeDist(q, shape) / 0.11));
       const front = rand() < 0.62;
       const z = base(q) + (front ? PUFF_FRONT : -PUFF_BACK) * thick * h;
       const col = C.fill.clone().multiplyScalar(front ? 0.8 + 0.2 * h : 0.6);
@@ -196,12 +171,10 @@ function createRibbon(cloud, rand) {
     }
     cloud.polyline([...shape, shape[0]].map((v) => to3(v, base(v))), () => C.line);
   }
-  // pli intérieur de chaque boucle, dessiné sur la face avant
   for (const f of [foldL, foldR]) {
     cloud.polyline(f.map((v) => to3(v, base(v) + PUFF_FRONT * Math.sqrt(Math.min(1, edgeDist(v, v.x < 0 ? loopL : loopR) / 0.11)) + 0.004)), () => C.line);
   }
 
-  // petit nœud central : un anneau de ruban qui serre le milieu
   cloud.group();
   const O = new THREE.Vector3(0, 0, BOW_Z).add(TIE);
   for (let i = 0; i < 280; i++) {
@@ -211,16 +184,11 @@ function createRibbon(cloud, rand) {
   }
 }
 
-/**
- * Construit le bouquet dans `cloud`. Bouquet rond : beau de tous les côtés.
- * Renvoie les « caches » (formes invisibles qui masquent ce qui passe derrière un pins ; vide pour l'instant).
- */
 export function createBouquet(cloud, { seed = 21 } = {}) {
   const rand = mulberry32(seed);
   const jitter = (s) => (rand() - 0.5) * s;
   const bundle = makeBundle(rand);
 
-  // --- Places des têtes : en spirale (angle d'or) sur un dôme, tout autour de l'axe ---
   const heads = [];
   const cosMax = Math.cos(DOME.maxPolar);
   for (let k = 0; k < DOME.count; k++) {
@@ -234,12 +202,10 @@ export function createBouquet(cloud, { seed = 21 } = {}) {
       .add(new THREE.Vector3(jitter(MESS), jitter(MESS), jitter(MESS)));
     heads.push({ kind, pos, n: n.normalize() });
   }
-  // direction d'une tête : surtout vers l'extérieur du dôme, un peu dans le prolongement de sa tige
   const headDir = ({ pos, n }, j) => n.clone().multiplyScalar(0.75)
     .addScaledVector(pos.clone().sub(TIE).normalize(), 0.35)
     .add(new THREE.Vector3(jitter(j), jitter(j), jitter(j))).normalize();
 
-  // --- Lys : ils s'ouvrent l'un après l'autre en spirale, du haut vers le bas ---
   const lilyHeads = heads.filter((h) => h.kind === 'lily');
   const gap = (T_LILY_TOTAL - T_LILY_START - T_LILY_OPEN) / Math.max(1, lilyHeads.length - 1);
   lilyHeads.forEach((h, i) => {
@@ -259,7 +225,6 @@ export function createBouquet(cloud, { seed = 21 } = {}) {
     fullStem(cloud, rand, [base, back, back.clone().lerp(tie, 0.55).add(new THREE.Vector3(jitter(0.06), 0, jitter(0.06))), tie, bottom], LILY_COLORS.stem);
   });
 
-  // --- Branches de cannabis : tige propre, tête au bout, feuilles le long de la tige ---
   const budHeads = heads.filter((h) => h.kind === 'bud');
   const built = [];
   const stemTieU = (curve, tie) => {
@@ -286,7 +251,6 @@ export function createBouquet(cloud, { seed = 21 } = {}) {
     built.push({ m, curve, tieU: stemTieU(curve, tie), leaves: LEAVES_PER_BRANCH, tip: false });
   });
 
-  // --- Tiges feuillues : une collerette de feuilles tout autour, sous les fleurs ---
   for (let k = 0; k < COLLAR.count; k++) {
     const az = (k / COLLAR.count) * Math.PI * 2 + jitter(0.35);
     const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
@@ -297,17 +261,14 @@ export function createBouquet(cloud, { seed = 21 } = {}) {
     built.push({ m: null, curve, tieU: stemTieU(curve, tie), leaves: COLLAR.leaves, tip: true });
   }
 
-  // Obstacles que les feuilles doivent éviter : le corps des têtes, le cœur des lys, le nœud
   const obstacles = [];
   for (const { m } of built) if (m) for (let h = 0; h <= 1; h += 0.25) obstacles.push(new THREE.Vector3(0, h * 0.85, 0).applyMatrix4(m));
   for (const h of lilyHeads) obstacles.push(h.pos.clone());
   for (const x of [-0.5, -0.25, 0, 0.25, 0.5]) obstacles.push(TIE.clone().add(new THREE.Vector3(x, 0, 0.2)));
   const clearance = (p) => { let d = Infinity; for (const o of obstacles) d = Math.min(d, o.distanceTo(p)); return d; };
 
-  // taille d'une feuille : tirée au sort entre petites, moyennes et grosses
   const leafSize = () => LEAF_SCALE * LEAF_SIZES[Math.floor(rand() * LEAF_SIZES.length)] * (0.9 + rand() * 0.2);
 
-  // pose une feuille dont le pétiole part de `attach`, folioles vers `dir`, face tournée vers l'extérieur
   let leafSeed = 0;
   const placeLeaf = (attach, dir, scale, petiole, tl) => {
     const face = new THREE.Vector3(attach.x, 0, attach.z);
@@ -321,24 +282,21 @@ export function createBouquet(cloud, { seed = 21 } = {}) {
     for (const s of [0.55, 0.85]) obstacles.push(attach.clone().addScaledVector(dir, (1 + petiole) * scale * s));
   };
 
-  // feuilles accrochées le long de chaque tige, entre le haut (t = 0) et le nœud (t = 1)
   built.forEach(({ curve, tieU, leaves, tip }, i) => {
     const tl = T_LEAVES[0] + (T_LEAVES[1] - T_LEAVES[0] - 1.2) * (i / Math.max(1, built.length - 1));
     if (tip) {
-      // la feuille du bout prolonge la tige
       const a = curve.getPointAt(0.0), d = curve.getTangentAt(0.0).negate().add(new THREE.Vector3(0, 0.35, 0)).normalize();
       placeLeaf(a, d, leafSize(), 0.3, tl);
     }
     leaves.forEach((t) => {
       const u = ((tip ? 0.25 : 0.18) + t * (tip ? 0.45 : 0.5)) * tieU;
       const attach = curve.getPointAt(u);
-      const tan = curve.getTangentAt(u);           // vers le bas de la tige
+      const tan = curve.getTangentAt(u);
       const up = tan.clone().negate();
       let radial = new THREE.Vector3(attach.x, 0, attach.z);
       if (radial.lengthSq() < 1e-4) radial.set(1, 0, 0);
       radial.addScaledVector(tan, -radial.dot(tan)).normalize();
 
-      // on essaie plusieurs directions autour de la tige et on garde la plus dégagée
       const scale = leafSize(), petiole = 0.35;
       const reach = (1 + petiole) * scale;
       let bestOut = null, bestScore = -Infinity;
@@ -346,22 +304,19 @@ export function createBouquet(cloud, { seed = 21 } = {}) {
         const out = radial.clone().applyAxisAngle(up, a).addScaledVector(up, LEAF_RISE).normalize();
         let score = Infinity;
         for (const s of [0.35, 0.6, 0.9]) score = Math.min(score, clearance(attach.clone().addScaledVector(out, reach * s)));
-        score -= Math.abs(a) * 0.03;                          // à égalité, rester côté extérieur
+        score -= Math.abs(a) * 0.03;
         if (score > bestScore) { bestScore = score; bestOut = out; }
       }
       placeLeaf(attach, bestOut, scale, petiole, tl);
     });
   });
 
-  // --- Ruban ---
   cloud.anim = { from: TIE.clone(), t0: T_RIBBON[0], t1: T_RIBBON[1], span: 0.7, pull: 0.4 * PULL };
   cloud.glyphs = GLYPH.ribbon;
   createRibbon(cloud, rand);
   cloud.anim = null;
   cloud.glyphs = null;
 
-  // (pins Kuromi retiré pour l'instant : voir src/kuromi.js et createKuromiPin)
-  // position et taille du nœud, pour le grand 🎀 de la version Emojis
   const bow = { position: TIE.clone().add(new THREE.Vector3(0, 0, BOW_Z)), size: BOW, appear: T_RIBBON };
   return { occluders: new THREE.Group(), bow };
 }

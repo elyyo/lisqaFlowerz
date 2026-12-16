@@ -1,7 +1,3 @@
-// Lecteur de musique : lit les dossiers musique/1, musique/2, ... dans l'ordre.
-// Chaque dossier contient info.json ({ titre, artiste, fichier }), cover.png et le son.
-// Les navigateurs interdisent le son avant un premier geste : si le lancement automatique
-// est refusé, la musique démarre au premier toucher / clic / touche du clavier.
 
 const MAX = 99;
 
@@ -38,10 +34,9 @@ const ICONS = {
   mute: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.6"/></svg>',
 };
 
-// autostart = false : la musique attend qu'on appelle start() (au toucher de l'écran d'ouverture)
 export async function createPlayer(root, { base = 'musique', autostart = true } = {}) {
   const tracks = await loadPlaylist(base);
-  if (!tracks.length) { root.remove(); return null; } // pas de musique : pas de lecteur
+  if (!tracks.length) { root.remove(); return null; }
 
   root.innerHTML = `
     <img class="cover" alt="">
@@ -60,7 +55,6 @@ export async function createPlayer(root, { base = 'musique', autostart = true } 
   const audio = new Audio();
   audio.preload = 'auto';
 
-  // Volume (affiché seulement sur ordinateur ; sur téléphone ce sont les boutons du téléphone)
   const vol = $('.vol'), mute = $('.mute');
   const saved = parseFloat(localStorage.getItem('fleurs-volume'));
   audio.volume = Number.isFinite(saved) ? saved : 0.7;
@@ -88,7 +82,7 @@ export async function createPlayer(root, { base = 'musique', autostart = true } 
   }
   cover.addEventListener('error', () => { cover.style.visibility = 'hidden'; });
 
-  let wantPlay = true; // la musique doit-elle tourner ? (vrai dès l'ouverture)
+  let wantPlay = true;
   const play = () => audio.play().catch(() => {});
   const go = (d) => { load(index + d); if (wantPlay) play(); };
 
@@ -105,7 +99,6 @@ export async function createPlayer(root, { base = 'musique', autostart = true } 
   audio.addEventListener('timeupdate', () => {
     if (audio.duration) fill.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
   });
-  // toucher la barre de progression pour avancer dans le son
   $('.bar').addEventListener('click', (e) => {
     const r = e.currentTarget.getBoundingClientRect();
     if (audio.duration) audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration;
@@ -114,14 +107,11 @@ export async function createPlayer(root, { base = 'musique', autostart = true } 
   load(0);
   root.hidden = false;
 
-  // Lancement : tout de suite si le navigateur l'autorise, sinon au premier geste
-  // iPhone / Android : le son ne peut partir qu'au premier geste. On réessaie à chaque geste
-  // (toucher, relâcher, clic, touche) jusqu'à ce que la lecture démarre vraiment.
   const GESTURES = ['pointerdown', 'mousedown', 'touchend', 'pointerup', 'click', 'keydown'];
   const stop = () => GESTURES.forEach((ev) => removeEventListener(ev, kick, true));
   function kick(e) {
     if (!audio.paused || !wantPlay) { stop(); return; }
-    if (root.contains(e.target)) return; // un bouton du lecteur fait lui-même ce qu'il faut
+    if (root.contains(e.target)) return;
     audio.play().then(stop).catch(() => {});
   }
   const start = () => { wantPlay = true; audio.play().catch(() => GESTURES.forEach((ev) => addEventListener(ev, kick, true))); };
