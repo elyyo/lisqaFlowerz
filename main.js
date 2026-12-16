@@ -145,6 +145,7 @@ const GYRO = { yaw: 0.22, pitch: 0.14 }; // amplitude maximale (radians)
 const tilt = { x: 0, y: 0, tx: 0, ty: 0, base: null };
 function onOrientation(e) {
   if (e.beta == null || e.gamma == null) return;
+  if (autoPaused) { tilt.base = null; return; } // pause : le bouquet ne suit plus l'inclinaison du téléphone
   if (!tilt.base) tilt.base = { beta: e.beta, gamma: e.gamma };
   // la position de départ devient le « neutre », et elle se recale doucement si elle change de prise
   tilt.base.beta += (e.beta - tilt.base.beta) * 0.005;
