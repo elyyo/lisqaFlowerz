@@ -43,7 +43,7 @@
   /* Versions : ‹ [ NOM ] › en bas à droite, avec un petit point par version dessous */
   #style {
     position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom));
-    display: grid; grid-template-columns: 28px auto 28px; align-items: center; justify-items: center;
+    display: grid; grid-template-columns: 30px 28px auto 28px; align-items: center; justify-items: center;
     height: 42px; box-sizing: border-box; align-content: center;
     padding: 3px 2px 5px; border: 1px solid rgba(240, 238, 246, .14); border-radius: 6px;
     background: rgba(8, 9, 18, .55); user-select: none; -webkit-user-select: none;
@@ -57,7 +57,11 @@
   }
   #style button:hover, #style button:focus-visible { color: rgba(240, 238, 246, 1); outline: none; }
   #style .name { width: 11.4em; text-align: center; white-space: nowrap; } /* largeur du nom le plus long : le bloc ne bouge pas */
-  #style .dots { grid-column: 1 / -1; display: flex; gap: 5px; margin-top: 2px; }
+  /* bouton pause (à gauche, sur toute la hauteur) : arrête les changements de version et la caméra automatique */
+  #style .auto { grid-row: 1 / span 2; align-self: stretch; height: auto; border-right: 1px solid rgba(240, 238, 246, .14); margin: -3px 0 -5px; }
+  #style .auto svg { width: 11px; height: 11px; fill: currentColor; }
+  #style .auto[aria-pressed="true"] { color: rgba(255, 140, 170, .95); }
+  #style .dots { grid-column: 2 / -1; display: flex; gap: 5px; margin-top: 2px; }
   #style .dots i { width: 4px; height: 4px; border-radius: 50%; background: rgba(240, 238, 246, .22); }
   #style .dots i.on { background: rgba(255, 140, 170, .9); }
   /* Écran d'ouverture : « touche l'écran 🌹 » tapé comme le message ; disparaît en fondu au toucher */
@@ -90,7 +94,8 @@
   @media (max-width: 480px) {
     #replay, #style { font-size: 10px; }
     #style button { width: 24px; }
-    #style { grid-template-columns: 24px auto 24px; }
+    #style { grid-template-columns: 28px 24px auto 24px; }
+    #style .auto { width: 28px; }
   }
   #replay:hover, #replay:focus-visible { color: rgba(240, 238, 246, .9); outline: none; }
   /* Lecteur de musique : petite barre discrète en haut à droite */
@@ -137,6 +142,7 @@
 <div id="player" class="ui" hidden></div>
 <button id="replay" class="ui" type="button" aria-label="Rejouer l'animation">[ ↻ REJOUER ]</button>
 <div id="style" class="ui" aria-label="Version du bouquet">
+  <button class="auto" type="button" aria-label="Mettre en pause la caméra et les changements de version" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
   <button class="prev" type="button" aria-label="Version précédente">‹</button>
   <div class="name" aria-live="polite"></div>
   <button class="next" type="button" aria-label="Version suivante">›</button>

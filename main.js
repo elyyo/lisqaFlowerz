@@ -274,6 +274,19 @@ function stepStyle(d) {
   nextSwitch = null; // la version choisie reste ROTATION.changement secondes
 }
 styleEl.querySelector('.prev').addEventListener('click', () => stepStyle(-1));
+// Bouton pause : arrête les changements de version automatiques et la caméra qui tourne toute seule
+// (elle peut toujours tourner au doigt et changer de version avec ‹ ›). Un nouvel appui relance tout en douceur.
+let autoPaused = false;
+const autoBtn = styleEl.querySelector('.auto');
+const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>';
+autoBtn.addEventListener('click', () => {
+  autoPaused = !autoPaused;
+  autoBtn.innerHTML = autoPaused ? ICON_PLAY : ICON_PAUSE;
+  autoBtn.setAttribute('aria-pressed', String(autoPaused));
+  autoBtn.setAttribute('aria-label', autoPaused ? 'Relancer la caméra et les changements de version' : 'Mettre en pause la caméra et les changements de version');
+  if (!autoPaused) { nextSwitch = null; orbit.k = 0; orbit.ramp = ROTATION.reprise; } // reprise : version pendant 8 s, caméra en douceur
+});
 styleEl.querySelector('.next').addEventListener('click', () => stepStyle(1));
 
 // Toutes les versions sont préparées une fois au chargement, pour qu'aucune ne saccade en apparaissant
@@ -387,9 +400,9 @@ renderer.setAnimationLoop(() => {
   anim.uTime.value = started ? skip + clock.getElapsedTime() : 0;
   holoPass.uniforms.uTime.value = anim.uTime.value;
   updateMessage(anim.uTime.value);
-  if (started && VUE === 'bouquet') updateRotation(anim.uTime.value);
+  if (started && VUE === 'bouquet' && !autoPaused) updateRotation(anim.uTime.value);
   updateUi(anim.uTime.value);
-  if (started && VUE === 'bouquet') autoCamera(dt);
+  if (started && VUE === 'bouquet' && !autoPaused) autoCamera(dt);
   if (started && skyExtras) skyExtras.update(dt);
   tilt.x += (tilt.tx - tilt.x) * 0.06;
   tilt.y += (tilt.ty - tilt.y) * 0.06;
