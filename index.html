@@ -51,7 +51,7 @@
   #style .auto { grid-column: 1; }
   #style .prev { grid-column: 2; }
   #style .next { grid-column: 4; border-left: 1px solid rgba(240, 238, 246, .14); }
-  #style .name { grid-column: 3; grid-row: 1; align-self: end; width: 10.6em; text-align: center; white-space: nowrap; }
+  #style .name { grid-column: 3; grid-row: 1; align-self: end; width: 10.2em; font-weight: bold; text-align: center; white-space: nowrap; }
   #style .auto[aria-pressed="true"] { color: rgba(255, 140, 170, .95); }
   #style .dots { grid-column: 3; grid-row: 2; display: flex; gap: 5px; }
   #style .dots i { width: 4px; height: 4px; border-radius: 50%; background: rgba(240, 238, 246, .22); }
@@ -75,12 +75,15 @@
     position: fixed; left: calc(10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom));
     padding: 5px 8px; border: 1px solid rgba(240, 238, 246, .14); border-radius: 6px;
     background: rgba(8, 9, 18, .55); cursor: pointer;
-    height: 46px; box-sizing: border-box; display: flex; align-items: center;
-    font: 11px/1.2 ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace; letter-spacing: .04em;
+    height: 46px; box-sizing: border-box; display: flex; align-items: center; white-space: nowrap;
+    font: bold 11px/1.2 ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace; letter-spacing: .04em;
     color: rgba(240, 238, 246, .6); -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   }
   @media (max-width: 480px) {
     #replay, #style { font-size: 10px; }
+  }
+  @media (max-width: 374px) {
+    #style { grid-template-columns: 40px 40px auto 40px; }
   }
   #replay:hover, #replay:focus-visible { color: rgba(240, 238, 246, .9); outline: none; }
   #player {
@@ -136,7 +139,7 @@
 <pre id="message" aria-live="polite"></pre>
 <div id="signature"></div>
 <div id="player" class="ui" hidden></div>
-<button id="replay" class="ui" type="button" aria-label="Rejouer l'animation">[REJOUER]</button>
+<button id="replay" class="ui" type="button" aria-label="Rejouer l'animation">[REPLAY BABE]</button>
 <div id="style" class="ui" aria-label="Version du bouquet">
   <button class="auto" type="button" aria-label="Mettre en pause la caméra et les changements de version" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
   <button class="prev" type="button" aria-label="Version précédente"><svg viewBox="0 0 24 24"><path d="M17 4v16L6 12z"/></svg></button>
@@ -161,6 +164,6 @@
     }, 500);
   })();
 </script>
-<script type="module" src="main.js?v=1.23"></script>
+<script type="module" src="main.js?v=1.24"></script>
 </body>
 </html>
