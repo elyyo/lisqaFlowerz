@@ -51,7 +51,7 @@
   #style .auto { grid-column: 1; }
   #style .prev { grid-column: 2; }
   #style .next { grid-column: 4; border-left: 1px solid rgba(240, 238, 246, .14); }
-  #style .name { grid-column: 3; grid-row: 1; align-self: end; width: 10.2em; font-weight: 900; text-align: center; white-space: nowrap; }
+  #style .name { grid-column: 3; grid-row: 1; align-self: end; width: 8em; font-weight: 900; text-align: center; white-space: nowrap; }
   #style .auto[aria-pressed="true"] { color: rgba(255, 140, 170, .95); }
   #style .dots { grid-column: 3; grid-row: 2; display: flex; gap: 5px; }
   #style .dots i { width: 4px; height: 4px; border-radius: 50%; background: rgba(240, 238, 246, .22); }
@@ -83,9 +83,6 @@
   .bk { display: inline-block; transform: translateY(var(--bk, 0px)); }
   @media (max-width: 480px) {
     #replay, #style { font-size: 10px; }
-  }
-  @media (max-width: 374px) {
-    #style { grid-template-columns: 40px 40px auto 40px; }
   }
   #replay:active { background: rgba(255, 140, 170, .3); }
   #replay:focus-visible { background: rgba(240, 238, 246, .14); outline: none; }
@@ -168,6 +165,6 @@
     }, 500);
   })();
 </script>
-<script type="module" src="main.js?v=1.25"></script>
+<script type="module" src="main.js?v=1.26"></script>
 </body>
 </html>

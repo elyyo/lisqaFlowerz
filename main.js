@@ -168,8 +168,8 @@ sigEl.textContent = CONFIG.signature;
 
 const STYLES = Object.keys(LOOKS);
 const NAMES = {
-  dots: 'DOTS', ascii1: 'ASCII 1', ascii2: 'ASCII 2', ascii3: 'ASCII 3',
-  ascii4: 'CARACTÈRES', neon: 'NÉON', constellation: 'CONSTELLATION', holo: 'HOLOGRAMME',
+  dots: 'DOTS', holo: 'HOLO', ascii3: 'ASCII3', constellation: 'CONST',
+  ascii1: 'ASCII1', neon: 'NEON', ascii2: 'ASCII2', ascii4: 'KARA',
 };
 const styleEl = document.getElementById('style');
 const styleName = styleEl.querySelector('.name');
