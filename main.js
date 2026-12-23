@@ -203,7 +203,7 @@ function setStyle(mode) {
   bloom.enabled = L.bloom > 0;
   bloom.strength = L.bloom;
   bloom.radius = L.radius;
-  styleName.textContent = `[ ${NAMES[mode]} ]`;
+  styleName.textContent = `[${NAMES[mode]}]`;
   [...styleDots.children].forEach((d, i) => d.classList.toggle('on', STYLES[i] === mode));
 }
 
