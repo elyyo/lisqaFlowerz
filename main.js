@@ -8,7 +8,7 @@ const CONFIG = {
   vitesse: 55,
   pauseLigne: 450,
   attente: 0.4,
-  signature: 'Made by Elyo with 💗 from 11/12 to 16/12',
+  signature: 'Made by Elyo with 💗 from 11/12 to 23/12',
 };
 
 import * as THREE from 'three';

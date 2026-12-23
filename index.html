@@ -13,7 +13,7 @@
   canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
   #message {
     position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(max(5vh, 68px) + env(safe-area-inset-bottom));
+    bottom: calc(max(5vh, 72px) + env(safe-area-inset-bottom));
     width: max-content; max-width: min(88vw, 34em);
     margin: 0; white-space: pre-wrap; text-align: left;
     font: 15px/1.55 ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace;
@@ -32,24 +32,29 @@
   }
   #style {
     position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom));
-    display: grid; grid-template-columns: 30px 28px auto 28px; align-items: center; justify-items: center;
-    height: 42px; box-sizing: border-box; align-content: center;
-    padding: 3px 2px 5px; border: 1px solid rgba(240, 238, 246, .14); border-radius: 6px;
+    display: grid; grid-template-columns: 38px 44px auto 44px; grid-template-rows: 1fr 1fr; align-items: center; justify-items: center;
+    height: 46px; box-sizing: border-box; overflow: hidden; border: 1px solid rgba(240, 238, 246, .14); border-radius: 6px;
     background: rgba(8, 9, 18, .55); user-select: none; -webkit-user-select: none;
     font: 11px/1.2 ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace; letter-spacing: .04em;
     color: rgba(240, 238, 246, .7);
   }
   #style button {
-    width: 28px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer;
-    font: 18px/1 ui-monospace, Menlo, Consolas, monospace; color: rgba(240, 238, 246, .65);
+    grid-row: 1 / span 2; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer;
+    display: grid; place-items: center; color: #fff;
     -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   }
-  #style button:hover, #style button:focus-visible { color: rgba(240, 238, 246, 1); outline: none; }
-  #style .name { width: 11.4em; text-align: center; white-space: nowrap; }
-  #style .auto { grid-row: 1 / span 2; align-self: stretch; height: auto; border-right: 1px solid rgba(240, 238, 246, .14); margin: -3px 0 -5px; }
-  #style .auto svg { width: 11px; height: 11px; fill: currentColor; }
+  #style button svg { width: 18px; height: 18px; fill: currentColor; }
+  #style button:active { background: rgba(255, 140, 170, .3); }
+  #style button:focus-visible { background: rgba(240, 238, 246, .14); outline: none; }
+  @media (hover: hover) { #style button:hover { background: rgba(240, 238, 246, .14); } }
+  #style .prev, #style .next { background: rgba(240, 238, 246, .07); }
+  #style .prev { grid-column: 2; }
+  #style .next { grid-column: 4; }
+  #style .name { grid-column: 3; grid-row: 1; align-self: end; width: 11.3em; text-align: center; white-space: nowrap; }
+  #style .auto { grid-column: 1; border-right: 1px solid rgba(240, 238, 246, .14); }
+  #style .auto svg { width: 14px; height: 14px; }
   #style .auto[aria-pressed="true"] { color: rgba(255, 140, 170, .95); }
-  #style .dots { grid-column: 2 / -1; display: flex; gap: 5px; margin-top: 2px; }
+  #style .dots { grid-column: 3; grid-row: 2; display: flex; gap: 5px; }
   #style .dots i { width: 4px; height: 4px; border-radius: 50%; background: rgba(240, 238, 246, .22); }
   #style .dots i.on { background: rgba(255, 140, 170, .9); }
   #intro {
@@ -71,15 +76,12 @@
     position: fixed; left: calc(10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom));
     padding: 5px 8px; border: 1px solid rgba(240, 238, 246, .14); border-radius: 6px;
     background: rgba(8, 9, 18, .55); cursor: pointer;
-    height: 42px; box-sizing: border-box; display: flex; align-items: center;
+    height: 46px; box-sizing: border-box; display: flex; align-items: center;
     font: 11px/1.2 ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace; letter-spacing: .04em;
     color: rgba(240, 238, 246, .6); -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   }
   @media (max-width: 480px) {
     #replay, #style { font-size: 10px; }
-    #style button { width: 24px; }
-    #style { grid-template-columns: 28px 24px auto 24px; }
-    #style .auto { width: 28px; }
   }
   #replay:hover, #replay:focus-visible { color: rgba(240, 238, 246, .9); outline: none; }
   #player {
@@ -109,6 +111,10 @@
   #player .volume button { width: 22px; height: 18px; color: rgba(240, 238, 246, .8); }
   #player .volume svg { width: 14px; height: 14px; }
   #player .vol { flex: 1; height: 14px; margin: 0; accent-color: rgb(255, 140, 170); cursor: pointer; }
+  @media (max-width: 480px) {
+    #signature { left: 0; right: 0; text-align: center; }
+    #player { left: 0; right: 0; margin: 0 auto; }
+  }
   #rotate {
     display: none; position: fixed; inset: 0; z-index: 20; place-items: center;
     background: #020308; color: rgba(240, 238, 246, .88);
@@ -131,12 +137,12 @@
 <pre id="message" aria-live="polite"></pre>
 <div id="signature"></div>
 <div id="player" class="ui" hidden></div>
-<button id="replay" class="ui" type="button" aria-label="Rejouer l'animation">[ ↻ REJOUER ]</button>
+<button id="replay" class="ui" type="button" aria-label="Rejouer l'animation">[ REJOUER ]</button>
 <div id="style" class="ui" aria-label="Version du bouquet">
   <button class="auto" type="button" aria-label="Mettre en pause la caméra et les changements de version" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
-  <button class="prev" type="button" aria-label="Version précédente">‹</button>
+  <button class="prev" type="button" aria-label="Version précédente"><svg viewBox="0 0 24 24"><path d="M17 4v16L6 12z"/></svg></button>
   <div class="name" aria-live="polite"></div>
-  <button class="next" type="button" aria-label="Version suivante">›</button>
+  <button class="next" type="button" aria-label="Version suivante"><svg viewBox="0 0 24 24"><path d="M7 4v16l11-8z"/></svg></button>
   <div class="dots" aria-hidden="true"></div>
 </div>
 <div id="rotate" aria-live="polite"><pre>↻ tourne ton téléphone<span class="cursor">_</span></pre></div>
@@ -156,6 +162,6 @@
     }, 500);
   })();
 </script>
-<script type="module" src="main.js?v=1.21"></script>
+<script type="module" src="main.js?v=1.22"></script>
 </body>
 </html>
