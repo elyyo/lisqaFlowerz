@@ -51,7 +51,7 @@
   #style .auto { grid-column: 1; }
   #style .prev { grid-column: 2; }
   #style .next { grid-column: 4; border-left: 1px solid rgba(240, 238, 246, .14); }
-  #style .name { grid-column: 3; grid-row: 1; align-self: end; width: 10.2em; font-weight: bold; text-align: center; white-space: nowrap; }
+  #style .name { grid-column: 3; grid-row: 1; align-self: end; width: 10.2em; font-weight: 900; text-align: center; white-space: nowrap; }
   #style .auto[aria-pressed="true"] { color: rgba(255, 140, 170, .95); }
   #style .dots { grid-column: 3; grid-row: 2; display: flex; gap: 5px; }
   #style .dots i { width: 4px; height: 4px; border-radius: 50%; background: rgba(240, 238, 246, .22); }
@@ -76,16 +76,20 @@
     padding: 5px 8px; border: 1px solid rgba(240, 238, 246, .14); border-radius: 6px;
     background: rgba(8, 9, 18, .55); cursor: pointer;
     height: 46px; box-sizing: border-box; display: flex; align-items: center; white-space: nowrap;
-    font: bold 11px/1.2 ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace; letter-spacing: .04em;
-    color: rgba(240, 238, 246, .6); -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    font: 900 11px/1.2 ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace; letter-spacing: .04em;
+    color: #fff; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   }
+  #replay, #style .name { color: #fff; -webkit-text-stroke: .32px currentColor; }
+  .bk { display: inline-block; transform: translateY(var(--bk, 0px)); }
   @media (max-width: 480px) {
     #replay, #style { font-size: 10px; }
   }
   @media (max-width: 374px) {
     #style { grid-template-columns: 40px 40px auto 40px; }
   }
-  #replay:hover, #replay:focus-visible { color: rgba(240, 238, 246, .9); outline: none; }
+  #replay:active { background: rgba(255, 140, 170, .3); }
+  #replay:focus-visible { background: rgba(240, 238, 246, .14); outline: none; }
+  @media (hover: hover) { #replay:hover { background: rgba(240, 238, 246, .14); } }
   #player {
     position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(34px + env(safe-area-inset-top));
     display: grid; grid-template-columns: 34px minmax(0, 1fr) 26px 30px 26px; align-items: center; gap: 0 6px;
@@ -164,6 +168,6 @@
     }, 500);
   })();
 </script>
-<script type="module" src="main.js?v=1.24"></script>
+<script type="module" src="main.js?v=1.25"></script>
 </body>
 </html>

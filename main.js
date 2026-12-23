@@ -175,6 +175,22 @@ const styleEl = document.getElementById('style');
 const styleName = styleEl.querySelector('.name');
 const styleDots = styleEl.querySelector('.dots');
 styleDots.innerHTML = STYLES.map(() => '<i></i>').join('');
+function bracketed(el, text) {
+  const mark = (c) => { const b = document.createElement('span'); b.className = 'bk'; b.textContent = c; return b; };
+  el.replaceChildren(mark('['), text, mark(']'));
+}
+function alignBrackets(el) {
+  const st = getComputedStyle(el), ctx = document.createElement('canvas').getContext('2d');
+  const k = 10;
+  ctx.font = `${st.fontWeight} ${parseFloat(st.fontSize) * k}px ${st.fontFamily}`;
+  const mid = (c) => { const m = ctx.measureText(c); return (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 / k; };
+  el.style.setProperty('--bk', `${(mid('[') - mid('H')).toFixed(2)}px`);
+}
+const replayText = document.getElementById('replay');
+bracketed(replayText, 'REPLAY BABE');
+const alignAllBrackets = () => [replayText, styleName].forEach(alignBrackets);
+alignAllBrackets();
+addEventListener('resize', alignAllBrackets);
 let currentStyle = null;
 function applyGlyphSize() { pointsMaterial.uniforms.uGlyphPx.value = glyphBasePx * screenScale; }
 function setStyle(mode) {
@@ -203,7 +219,7 @@ function setStyle(mode) {
   bloom.enabled = L.bloom > 0;
   bloom.strength = L.bloom;
   bloom.radius = L.radius;
-  styleName.textContent = `[${NAMES[mode]}]`;
+  bracketed(styleName, NAMES[mode]);
   [...styleDots.children].forEach((d, i) => d.classList.toggle('on', STYLES[i] === mode));
 }
 
