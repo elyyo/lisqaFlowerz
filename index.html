@@ -155,7 +155,7 @@
     var q = new URLSearchParams(location.search);
     if (q.has('t') || q.has('style') || q.has('vue')) return;
     var el = document.getElementById('intro'), txt = el.querySelector('.txt');
-    var TEXTE_GYRO = "appuie pour commencer", TEXTE = "touche l'écran 🌹", VITESSE = 55;
+    var TEXTE_GYRO = "appuie pour commencer 💗", TEXTE = "touche l'écran 🌹", VITESSE = 55;
     var chars, n, timer;
     function step() {
       txt.textContent = chars.slice(0, ++n).join('');
@@ -173,6 +173,6 @@
     window.ecrireIntro(DOE && typeof DOE.requestPermission === 'function');
   })();
 </script>
-<script type="module" src="main.js?v=1.27"></script>
+<script type="module" src="main.js?v=1.28"></script>
 </body>
 </html>
