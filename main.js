@@ -293,16 +293,21 @@ addEventListener('pointerdown', keepAwake, { once: true });
 document.addEventListener('visibilitychange', keepAwake);
 window.__dbg.wake = () => wakeLock;
 
+function openIntro() {
+  introEl.classList.add('out');
+  playerReady.then((p) => p && p.start());
+  setTimeout(() => {
+    waiting = false;
+    introEl.remove();
+  }, 500);
+}
 if (hasIntro) {
-  introEl.addEventListener('click', () => {
-    introEl.classList.add('out');
-    playerReady.then((p) => p && p.start());
-    const fade = new Promise((r) => setTimeout(r, 500));
-    Promise.all([fade, gyroNeedsAsk ? askGyro() : null]).then(() => {
-      waiting = false;
-      introEl.remove();
-    });
-  }, { once: true });
+  const waitOpen = () => introEl.addEventListener('click', openIntro, { once: true });
+  if (gyroNeedsAsk) {
+    introEl.addEventListener('click', () => {
+      askGyro().then(() => { window.ecrireIntro(false); waitOpen(); });
+    }, { once: true });
+  } else waitOpen();
 }
 
 const uiEls = document.querySelectorAll('.ui.ui-hidden');

@@ -155,16 +155,24 @@
     var q = new URLSearchParams(location.search);
     if (q.has('t') || q.has('style') || q.has('vue')) return;
     var el = document.getElementById('intro'), txt = el.querySelector('.txt');
-    var TEXTE = "touche l'écran 🌹", VITESSE = 55;
-    var chars = Array.from(TEXTE), n = 0;
-    el.hidden = false; el.classList.add('typing');
-    document.querySelectorAll('.ui').forEach(function (u) { u.classList.add('ui-hidden'); });
-    setTimeout(function step() {
+    var TEXTE_GYRO = "appuie pour commencer", TEXTE = "touche l'écran 🌹", VITESSE = 55;
+    var chars, n, timer;
+    function step() {
       txt.textContent = chars.slice(0, ++n).join('');
-      if (n < chars.length) setTimeout(step, VITESSE); else el.classList.remove('typing');
-    }, 500);
+      if (n < chars.length) timer = setTimeout(step, VITESSE); else el.classList.remove('typing');
+    }
+    window.ecrireIntro = function (gyro) {
+      clearTimeout(timer);
+      chars = Array.from(gyro ? TEXTE_GYRO : TEXTE); n = 0;
+      txt.textContent = ''; el.classList.add('typing');
+      timer = setTimeout(step, 500);
+    };
+    el.hidden = false;
+    document.querySelectorAll('.ui').forEach(function (u) { u.classList.add('ui-hidden'); });
+    var DOE = window.DeviceOrientationEvent;
+    window.ecrireIntro(DOE && typeof DOE.requestPermission === 'function');
   })();
 </script>
-<script type="module" src="main.js?v=1.26"></script>
+<script type="module" src="main.js?v=1.27"></script>
 </body>
 </html>
