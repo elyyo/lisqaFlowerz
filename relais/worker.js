@@ -14,7 +14,7 @@ export default {
     const { city, region, country, asOrganization } = request.cf || {};
     const lieu = [...new Set([city, region, country].filter(Boolean))].join(', ');
     const message = [
-      '💗 Le site vient d\'être ouvert',
+      '💗 Les fleurs de Lisa viennent d\'éclore',
       `📱 ${texte(v.appareil)} · ${texte(v.navigateur)}`,
       `📍 ${texte(lieu)}`,
       `📡 ${texte(asOrganization)}`,
