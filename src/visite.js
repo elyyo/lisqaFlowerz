@@ -42,7 +42,5 @@ function estMoi() {
 
 const moi = estMoi();
 if (RELAIS) {
-  navigator.sendBeacon(RELAIS, JSON.stringify({
-    moi, appareil: await appareil(), navigateur: navigateur(), ecran, langue: navigator.language,
-  }));
+  navigator.sendBeacon(RELAIS, JSON.stringify({ moi, appareil: await appareil(), navigateur: navigateur() }));
 }

@@ -16,8 +16,7 @@ export default {
     const message = [
       v.moi === true ? '🛠️ Toi (test)' : '💗 Le site vient d\'être ouvert',
       `📱 ${texte(v.appareil)} · ${texte(v.navigateur)}`,
-      `🖥️ ${texte(v.ecran)} · ${texte(v.langue)}`,
-      `📍 ${texte(lieu)} (approximatif)`,
+      `📍 ${texte(lieu)}`,
       `📡 ${texte(asOrganization)}`,
     ].join('\n');
 
