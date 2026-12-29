@@ -33,15 +33,4 @@ function navigateur() {
   return noms.find(([r]) => r.test(ua))?.[1] || 'inconnu';
 }
 
-function dejaSignale() {
-  try {
-    const avant = Number(localStorage.getItem('fleurs-visite'));
-    if (Date.now() - avant < 60000) return true;
-    localStorage.setItem('fleurs-visite', Date.now());
-  } catch { }
-  return false;
-}
-
-if (!dejaSignale()) {
-  navigator.sendBeacon(RELAIS, JSON.stringify({ appareil: await appareil(), navigateur: navigateur() }));
-}
+navigator.sendBeacon(RELAIS, JSON.stringify({ appareil: await appareil(), navigateur: navigateur() }));
