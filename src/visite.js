@@ -1,4 +1,4 @@
-const RELAIS = '';
+const RELAIS = 'https://flowerz.elyo-ctn.workers.dev';
 
 const IPHONES = {
   '320x568@2': 'SE 1', '375x667@2': '6/7/8/SE 2/SE 3', '414x736@3': '6/7/8 Plus',
