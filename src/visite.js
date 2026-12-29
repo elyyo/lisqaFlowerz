@@ -33,14 +33,15 @@ function navigateur() {
   return noms.find(([r]) => r.test(ua))?.[1] || 'inconnu';
 }
 
-function estMoi() {
+function dejaSignale() {
   try {
-    if (new URLSearchParams(location.search).has('moi')) localStorage.setItem('fleurs-moi', '1');
-    return localStorage.getItem('fleurs-moi') === '1';
-  } catch { return false; }
+    const avant = Number(localStorage.getItem('fleurs-visite'));
+    if (Date.now() - avant < 60000) return true;
+    localStorage.setItem('fleurs-visite', Date.now());
+  } catch { }
+  return false;
 }
 
-const moi = estMoi();
-if (RELAIS) {
-  navigator.sendBeacon(RELAIS, JSON.stringify({ moi, appareil: await appareil(), navigateur: navigateur() }));
+if (!dejaSignale()) {
+  navigator.sendBeacon(RELAIS, JSON.stringify({ appareil: await appareil(), navigateur: navigateur() }));
 }

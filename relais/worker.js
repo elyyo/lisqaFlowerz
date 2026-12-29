@@ -14,7 +14,7 @@ export default {
     const { city, region, country, asOrganization } = request.cf || {};
     const lieu = [...new Set([city, region, country].filter(Boolean))].join(', ');
     const message = [
-      v.moi === true ? '🛠️ Toi (test)' : '💗 Le site vient d\'être ouvert',
+      '💗 Le site vient d\'être ouvert',
       `📱 ${texte(v.appareil)} · ${texte(v.navigateur)}`,
       `📍 ${texte(lieu)}`,
       `📡 ${texte(asOrganization)}`,
